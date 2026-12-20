@@ -2138,5 +2138,95 @@ d.innerHTML=defs+`<div class="yz-row"><div class="yz-it yz-back">${whole}</div><
     wing.insertAdjacentHTML('afterbegin', makeTallDenseSeeds(isRight));
   });
 })();
+</script><style id="yldNoGapSeedsBowl">
+  /* چسباندن کاسه به دانه‌های انار از دو طرف (حذف فاصله) */
+  .yld-new-row .yz-bowl {
+    margin: 0 -2.8vw !important;
+    flex: 2.1 1 0 !important;
+    z-index: 6 !important;
+  }
+  .yld-wing {
+    overflow: visible !important;
+  }
+  .yld-wing .seeds-bg {
+    width: 102% !important;
+    height: 100% !important;
+  }
+  /* هندوانه همچنان کمی نزدیک کاسه بماند */
+  .yld-wing-left .yld-wm-near {
+    right: 1.2vw !important;
+  }
+  .yld-wing-right .yld-wm-near {
+    left: 1.2vw !important;
+  }
+</style>
+
+<script id="yldNoGapSeedsBowlScript">
+(function () {
+  const wings = document.querySelectorAll('.yld-wing');
+  if (!wings.length) return;
+
+  const makeAttachedSeeds = (flip) => {
+    let circles = '';
+    let shines = '';
+    let idx = 0;
+
+    // تپه دانه‌ها به‌صورت نامتقارن: سمت راست SVG (که سمت کاسه است) کاملاً بلند و چسبیده به لبه، و سمت چپ شیب‌دار به بیرون
+    const rows = [
+      [26, 190, 216, 11.5, 6.8],
+      [38, 174, 216, 12.2, 7.3],
+      [50, 154, 216, 12.8, 7.7],
+      [62, 130, 216, 13.2, 8.0],
+      [74, 102, 216, 13.6, 8.3],
+      [86, 74, 216, 14.0, 8.5],
+      [98, 48, 216, 14.3, 8.7],
+      [110, 28, 216, 14.6, 8.8],
+      [122, 14, 216, 14.8, 8.9],
+      [134, 6, 216, 14.8, 8.9],
+      [144, 4, 216, 14.8, 8.7]
+    ];
+
+    rows.forEach(([y, x1, x2, step, r], rowIdx) => {
+      const offset = (rowIdx % 2) * (step / 2);
+      for (let x = x1 + offset; x <= x2; x += step) {
+        idx++;
+        const grad = idx % 3 === 0 ? `ngSeedC_${flip}` : (idx % 2 === 0 ? `ngSeedB_${flip}` : `ngSeedA_${flip}`);
+        const cx = Math.min(x, 216);
+        const cy = y + ((idx % 2) ? 0.8 : -0.8);
+        circles += `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${r.toFixed(1)}" fill="url(#${grad})" stroke="#380006" stroke-width="1.1"/>`;
+        shines += `<circle cx="${(cx - r * 0.28).toFixed(1)}" cy="${(cy - r * 0.28).toFixed(1)}" r="${(r * 0.23).toFixed(1)}" fill="#ffffff" opacity="0.84"/>`;
+      }
+    });
+
+    return `
+    <svg class="seeds-bg" viewBox="0 0 220 148" preserveAspectRatio="xMaxYMax meet" xmlns="http://www.w3.org/2000/svg" style="transform:scaleX(${flip ? -1 : 1})">
+      <defs>
+        <radialGradient id="ngSeedA_${flip}" cx="34%" cy="28%" r="68%">
+          <stop offset="0%" stop-color="#ffe3e8"/><stop offset="20%" stop-color="#ff3859"/>
+          <stop offset="68%" stop-color="#b8001f"/><stop offset="100%" stop-color="#450007"/>
+        </radialGradient>
+        <radialGradient id="ngSeedB_${flip}" cx="36%" cy="30%" r="68%">
+          <stop offset="0%" stop-color="#ffb3c2"/><stop offset="36%" stop-color="#d90429"/>
+          <stop offset="78%" stop-color="#7d0013"/><stop offset="100%" stop-color="#330004"/>
+        </radialGradient>
+        <radialGradient id="ngSeedC_${flip}" cx="35%" cy="28%" r="68%">
+          <stop offset="0%" stop-color="#ffccd6"/><stop offset="25%" stop-color="#e01e37"/>
+          <stop offset="72%" stop-color="#8f0017"/><stop offset="100%" stop-color="#3b0006"/>
+        </radialGradient>
+      </defs>
+      <ellipse cx="110" cy="142" rx="106" ry="6.5" fill="rgba(0,0,0,0.62)"/>
+      <!-- بدنه تیره پشت تپه تا هیچ شکاف خالی دیده نشود -->
+      <path d="M216 145 L216 24 Q190 46 160 66 Q125 88 85 106 Q50 122 12 145 Z" fill="#360006"/>
+      <g>${circles}</g>
+      <g>${shines}</g>
+    </svg>`;
+  };
+
+  wings.forEach((wing) => {
+    const isRight = wing.classList.contains('yld-wing-right');
+    wing.querySelector('.seeds-bg')?.remove();
+    wing.insertAdjacentHTML('afterbegin', makeAttachedSeeds(isRight));
+  });
+})();
 </script>/body>
 </html>
