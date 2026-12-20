@@ -2573,5 +2573,155 @@ d.innerHTML=defs+`<div class="yz-row"><div class="yz-it yz-back">${whole}</div><
     </div>
   `;
 })();
+</script><style id="yldEqualSeedsStyle">
+  .yld-clean-wing {
+    flex: 1 1 50% !important;
+  }
+  .yld-clean-wing.left .yld-seed-mound,
+  .yld-clean-wing.left .yld-clean-front-seeds {
+    transform: none !important;
+  }
+  .yld-clean-wing.right .yld-seed-mound,
+  .yld-clean-wing.right .yld-clean-front-seeds {
+    transform: scaleX(-1) !important;
+  }
+</style>
+
+<script id="yldEqualSeedsScript">
+(function () {
+  const leftWing = document.querySelector('.yld-clean-wing.left');
+  const rightWing = document.querySelector('.yld-clean-wing.right');
+  if (!leftWing || !rightWing) return;
+
+  // تولید یک مجموعهٔ واحد و ثابت از دانه‌های انار تا دو طرف دقیقاً برابر باشند
+  let seed = 246813579;
+  function rand() {
+    seed = (seed * 1664525 + 1013904223) >>> 0;
+    return seed / 4294967296;
+  }
+
+  function topLimit(x) {
+    if (x >= 210) return 14 + (265 - x) * 0.15;
+    if (x >= 120) return 22 + (210 - x) * 0.55;
+    return 72 + (120 - x) * 0.55;
+  }
+
+  const items = [];
+  for (let i = 0; i < 210; i++) {
+    const x = 6 + rand() * 258;
+    const topY = topLimit(x);
+    const y = topY + rand() * (144 - topY);
+    const rx = 9.5 + rand() * 5.5;
+    const ry = 7.5 + rand() * 4.2;
+    const rot = (rand() - 0.5) * 80;
+    const g = ['arG1','arG2','arG3','arG4'][Math.floor(rand() * 4)];
+    items.push({ x, y, rx, ry, rot, g });
+  }
+  items.sort((a, b) => a.y - b.y);
+
+  let seedMarkup = '';
+  items.forEach(it => {
+    const hx = (-it.rx * 0.25).toFixed(1);
+    const hy = (-it.ry * 0.25).toFixed(1);
+    const hr = Math.min(it.rx, it.ry) * 0.35;
+    seedMarkup += `
+      <g transform="translate(${it.x.toFixed(1)} ${it.y.toFixed(1)}) rotate(${it.rot.toFixed(1)})">
+        <ellipse rx="${it.rx.toFixed(1)}" ry="${it.ry.toFixed(1)}" fill="url(#${it.g}_eq)" stroke="#350005" stroke-width="1.3"/>
+        <ellipse cx="${hx}" cy="${hy}" rx="${hr.toFixed(1)}" ry="${(hr*0.65).toFixed(1)}" fill="#ffffff" opacity="0.78"/>
+        <ellipse cx="${(it.rx*0.35).toFixed(1)}" cy="${(it.ry*0.35).toFixed(1)}" rx="${(hr*0.7).toFixed(1)}" ry="${(hr*0.4).toFixed(1)}" fill="#2a0003" opacity="0.35"/>
+      </g>`;
+  });
+
+  let filler = '';
+  for (let i = 0; i < 70; i++) {
+    const x = 10 + rand() * 250;
+    const topY = topLimit(x);
+    const y = topY + 8 + rand() * (140 - topY);
+    const r = 6.5 + rand() * 3;
+    const g = ['arG1','arG2','arG3','arG4'][Math.floor(rand() * 4)];
+    filler += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r.toFixed(1)}" fill="url(#${g}_eq)" stroke="#2e0004" stroke-width="1"/>`;
+  }
+
+  const sharedDefs = `
+    <defs>
+      <radialGradient id="arG1_eq" cx="32%" cy="28%" r="70%">
+        <stop offset="0%" stop-color="#ffd6de"/><stop offset="18%" stop-color="#ff2e4f"/>
+        <stop offset="65%" stop-color="#b0001c"/><stop offset="100%" stop-color="#3d0006"/>
+      </radialGradient>
+      <radialGradient id="arG2_eq" cx="35%" cy="30%" r="70%">
+        <stop offset="0%" stop-color="#ff9db0"/><stop offset="35%" stop-color="#d90429"/>
+        <stop offset="78%" stop-color="#730010"/><stop offset="100%" stop-color="#2b0003"/>
+      </radialGradient>
+      <radialGradient id="arG3_eq" cx="38%" cy="32%" r="70%">
+        <stop offset="0%" stop-color="#ffb8c6"/><stop offset="28%" stop-color="#e01e37"/>
+        <stop offset="72%" stop-color="#8a0015"/><stop offset="100%" stop-color="#330004"/>
+      </radialGradient>
+      <radialGradient id="arG4_eq" cx="30%" cy="25%" r="72%">
+        <stop offset="0%" stop-color="#ffe8ed"/><stop offset="25%" stop-color="#ff4769"/>
+        <stop offset="68%" stop-color="#9e0018"/><stop offset="100%" stop-color="#470007"/>
+      </radialGradient>
+    </defs>`;
+
+  // در این SVG نقطهٔ x=266 لبهٔ چسبیده به کاسه است
+  const clusterSVG = `
+    <svg class="yld-seed-mound" viewBox="0 0 270 150" preserveAspectRatio="xMaxYMax slice" xmlns="http://www.w3.org/2000/svg">
+      ${sharedDefs}
+      <ellipse cx="145" cy="146" rx="130" ry="6" fill="rgba(0,0,0,0.62)"/>
+      <path d="M266 148 L266 12 Q210 18 150 36 Q80 65 10 148 Z" fill="#3d0007"/>
+      ${filler}
+      ${seedMarkup}
+      <circle cx="260" cy="80" r="10" fill="url(#arG1_eq)" stroke="#350005" stroke-width="1.2"/>
+      <circle cx="262" cy="105" r="11" fill="url(#arG2_eq)" stroke="#350005" stroke-width="1.2"/>
+      <circle cx="258" cy="128" r="10.5" fill="url(#arG3_eq)" stroke="#350005" stroke-width="1.2"/>
+      <circle cx="259" cy="54" r="9.5" fill="url(#arG4_eq)" stroke="#350005" stroke-width="1.2"/>
+    </svg>`;
+
+  // دانه‌های جلوی هندوانه (قرینه‌شده با scaleX(-1) برای سمت راست)
+  const frontSeedsSVG = `
+    <svg class="yld-clean-front-seeds" viewBox="0 0 140 60" preserveAspectRatio="xMaxYMax meet" xmlns="http://www.w3.org/2000/svg">
+      ${sharedDefs}
+      <circle cx="120" cy="42" r="9.5" fill="url(#arG1_eq)" stroke="#350005" stroke-width="1.1"/>
+      <circle cx="102" cy="48" r="10" fill="url(#arG2_eq)" stroke="#350005" stroke-width="1.1"/>
+      <circle cx="84" cy="44" r="9" fill="url(#arG3_eq)" stroke="#350005" stroke-width="1.1"/>
+      <circle cx="66" cy="50" r="9.5" fill="url(#arG4_eq)" stroke="#350005" stroke-width="1.1"/>
+      <circle cx="48" cy="46" r="8.5" fill="url(#arG1_eq)" stroke="#350005" stroke-width="1.1"/>
+      <circle cx="32" cy="52" r="8" fill="url(#arG2_eq)" stroke="#350005" stroke-width="1.1"/>
+      <circle cx="112" cy="32" r="7.5" fill="url(#arG3_eq)" stroke="#350005" stroke-width="1"/>
+      <circle cx="92" cy="34" r="7.5" fill="url(#arG4_eq)" stroke="#350005" stroke-width="1"/>
+      <circle cx="74" cy="36" r="7" fill="url(#arG1_eq)" stroke="#350005" stroke-width="1"/>
+    </svg>`;
+
+  // جایگزینی محتوای هر دو طرف با نسخهٔ کاملاً هم‌اندازه و قرینه
+  leftWing.innerHTML = `${clusterSVG}<span class="yld-clean-wm">🍉</span>${frontSeedsSVG}`;
+  rightWing.innerHTML = `${clusterSVG}<span class="yld-clean-wm">🍉</span>${frontSeedsSVG}`;
+})();
+</script><style id="yaldaBigGreetingStyle">
+  .yalda-greeting {
+    font-size: clamp(1.45rem, 5.5vw, 2.2rem) !important;
+    font-weight: 900 !important;
+    padding: 8px 24px !important;
+    top: 64px !important;
+    color: #ff7518 !important;
+    background: rgba(36, 5, 10, 0.94) !important;
+    border: 2px solid rgba(255, 117, 24, 0.75) !important;
+    box-shadow: 0 0 18px rgba(255, 117, 24, 0.45), 0 4px 14px rgba(0, 0, 0, 0.6) !important;
+    text-shadow: 0 0 12px rgba(255, 117, 24, 0.65) !important;
+    border-radius: 999px !important;
+    letter-spacing: 0.5px !important;
+    max-width: 94vw !important;
+    text-align: center !important;
+  }
+</style>
+
+<script id="yaldaBigGreetingScript">
+(function () {
+  let greet = document.querySelector('.yalda-greeting');
+  if (!greet) {
+    greet = document.createElement('div');
+    greet.className = 'yalda-greeting';
+    document.body.appendChild(greet);
+  }
+  greet.textContent = '🥳🥳🥳یلدا مبارک🥳🥳🥳';
+})();
 </script>/body>
 </html>
