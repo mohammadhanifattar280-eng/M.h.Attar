@@ -619,5 +619,335 @@ function startFlappy() {
     }
   })();
 </script>
-</body>
+<style id="yaldaRealStyle">
+  body[data-theme="yalda"] .yalda-bottom-decor {
+    display: flex !important;
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: 100vw;
+    height: 112px;
+    z-index: 9996;
+    pointer-events: none;
+    overflow: hidden;
+    background: linear-gradient(to top, rgba(30, 3, 8, 0.96) 45%, rgba(36, 5, 10, 0));
+    align-items: flex-end;
+    justify-content: space-between;
+    padding: 0;
+  }
+  .yalda-real-strip {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    width: 100%;
+    height: 100%;
+    direction: ltr;
+  }
+  .yalda-real-item {
+    height: 100%;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  .yalda-real-item svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+    overflow: visible;
+    filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.65));
+  }
+  .yalda-real-item.bowl-item {
+    flex: 2.1 1 0;
+  }
+  .yalda-real-item.wm-left,
+  .yalda-real-item.wm-right {
+    flex: 1.15 1 0;
+  }
+  .yalda-real-item.pom-cut {
+    margin-left: -1.5vw;
+    z-index: 2;
+  }
+  .yalda-real-item.wm-left,
+  .yalda-real-item.wm-right {
+    margin-left: -1.8vw;
+    margin-right: -1.8vw;
+    z-index: 3;
+  }
+  .yalda-real-item.bowl-item {
+    z-index: 4;
+  }
+  @media (max-width: 600px) {
+    body[data-theme="yalda"] .yalda-bottom-decor {
+      height: 94px;
+    }
+  }
+</style>
+
+<script>
+(function () {
+  let decor = document.querySelector('.yalda-bottom-decor');
+  if (!decor) {
+    decor = document.createElement('div');
+    decor.className = 'yalda-bottom-decor';
+    decor.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(decor);
+  }
+
+  // انار کامل واقعی
+  const wholePomegranate = `
+  <svg viewBox="0 0 120 125" preserveAspectRatio="xMidYMax meet" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <radialGradient id="pomWholeGrad" cx="35%" cy="32%" r="68%">
+        <stop offset="0%" stop-color="#ff6b7a"/>
+        <stop offset="28%" stop-color="#e01e37"/>
+        <stop offset="70%" stop-color="#9b0016"/>
+        <stop offset="100%" stop-color="#4a0008"/>
+      </radialGradient>
+      <linearGradient id="pomCrownGrad" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="#b31224"/>
+        <stop offset="100%" stop-color="#4d0007"/>
+      </linearGradient>
+    </defs>
+    <ellipse cx="60" cy="118" rx="44" ry="7" fill="rgba(0,0,0,0.55)"/>
+    <!-- تاج انار -->
+    <path d="M45 16 L41 2 L51 10 L55 0 L60 9 L66 0 L70 10 L79 3 L75 17 Z" fill="url(#pomCrownGrad)" stroke="#3a0005" stroke-width="1"/>
+    <!-- بدنه انار -->
+    <path d="M23 42 C20 75, 33 114, 60 115 C87 114, 100 75, 97 42 C94 22, 76 15, 60 15 C44 15, 26 22, 23 42 Z" fill="url(#pomWholeGrad)"/>
+    <!-- برق و سایه سه‌بعدی -->
+    <path d="M31 42 C30 62, 35 82, 45 96 C37 82, 36 60, 39 40 Z" fill="#ffffff" opacity="0.28"/>
+    <ellipse cx="42" cy="36" rx="9" ry="13" transform="rotate(-24 42 36)" fill="#ffffff" opacity="0.25"/>
+    <path d="M88 48 C93 70, 86 96, 70 109 C82 94, 86 72, 82 48 Z" fill="#2b0004" opacity="0.45"/>
+  </svg>`;
+
+  // انار نصفه واقعی با دانه‌های یاقوتی
+  const cutPomegranate = `
+  <svg viewBox="0 0 120 120" preserveAspectRatio="xMidYMax meet" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <radialGradient id="pomCutOuter" cx="40%" cy="40%" r="60%">
+        <stop offset="0%" stop-color="#d90429"/>
+        <stop offset="75%" stop-color="#800016"/>
+        <stop offset="100%" stop-color="#420008"/>
+      </radialGradient>
+      <radialGradient id="seedGrad" cx="35%" cy="35%" r="65%">
+        <stop offset="0%" stop-color="#ff8fa3"/>
+        <stop offset="45%" stop-color="#ff1e42"/>
+        <stop offset="100%" stop-color="#8b0015"/>
+      </radialGradient>
+    </defs>
+    <ellipse cx="60" cy="113" rx="46" ry="7" fill="rgba(0,0,0,0.55)"/>
+    <!-- پوست بیرونی -->
+    <circle cx="60" cy="61" r="46" fill="url(#pomCutOuter)"/>
+    <!-- پوست سفید داخلی -->
+    <circle cx="60" cy="61" r="40" fill="#f4e2c6"/>
+    <circle cx="60" cy="61" r="37" fill="#e6cda6"/>
+    <!-- حفره‌های دانه‌دار -->
+    <path d="M60 26 C42 26, 26 42, 26 61 C26 80, 42 96, 60 96 C78 96, 94 80, 94 61 C94 42, 78 26, 60 26 Z" fill="#5e0612"/>
+    <!-- پرده‌های سفید بین دانه‌ها -->
+    <path d="M60 26 L60 96 M26 61 L94 61 M36 37 L84 85 M84 37 L36 85" stroke="#f4e2c6" stroke-width="4.5" stroke-linecap="round" opacity="0.9"/>
+    <!-- خوشه‌های دانه یاقوتی -->
+    <g fill="url(#seedGrad)" stroke="#5c000d" stroke-width="0.8">
+      <!-- ربع بالا چپ -->
+      <circle cx="44" cy="42" r="7"/><circle cx="54" cy="37" r="7.2"/><circle cx="38" cy="52" r="7"/><circle cx="50" cy="50" r="7.5"/><circle cx="42" cy="60" r="6.8"/>
+      <!-- ربع بالا راست -->
+      <circle cx="67" cy="36" r="7"/><circle cx="77" cy="43" r="7.2"/><circle cx="68" cy="48" r="7.4"/><circle cx="80" cy="54" r="6.8"/><circle cx="70" cy="58" r="6.8"/>
+      <!-- ربع پایین چپ -->
+      <circle cx="36" cy="70" r="7"/><circle cx="46" cy="68" r="7.4"/><circle cx="42" cy="79" r="7"/><circle cx="52" cy="79" r="7.2"/><circle cx="50" cy="89" r="6.6"/>
+      <!-- ربع پایین راست -->
+      <circle cx="70" cy="68" r="7.2"/><circle cx="82" cy="68" r="6.8"/><circle cx="64" cy="79" r="7"/><circle cx="76" cy="79" r="7.2"/><circle cx="70" cy="89" r="6.6"/>
+    </g>
+    <!-- برق روی دانه‌ها -->
+    <g fill="#ffffff" opacity="0.55">
+      <circle cx="47" cy="47" r="2"/><circle cx="40" cy="39" r="1.6"/><circle cx="69" cy="33" r="1.8"/>
+      <circle cx="78" cy="51" r="1.8"/><circle cx="44" cy="66" r="1.8"/><circle cx="49" cy="76" r="1.8"/>
+      <circle cx="72" cy="65" r="1.8"/><circle cx="66" cy="76" r="1.8"/><circle cx="74" cy="86" r="1.6"/>
+    </g>
+  </svg>`;
+
+  // قاچ هندوانه واقعی با پوست راه‌راه و دانه‌های سه‌بعدی
+  const watermelonSlice = (flip) => `
+  <svg viewBox="0 0 160 140" preserveAspectRatio="xMidYMax meet" xmlns="http://www.w3.org/2000/svg" style="transform:scaleX(${flip ? -1 : 1})">
+    <defs>
+      <linearGradient id="wmGreen${flip}" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="#1b4332"/>
+        <stop offset="45%" stop-color="#2d6a4f"/>
+        <stop offset="75%" stop-color="#1b4332"/>
+        <stop offset="100%" stop-color="#081c15"/>
+      </linearGradient>
+      <linearGradient id="wmRind${flip}" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#d8f3dc"/>
+        <stop offset="100%" stop-color="#95d5b2"/>
+      </linearGradient>
+      <radialGradient id="wmFlesh${flip}" cx="50%" cy="75%" r="65%">
+        <stop offset="0%" stop-color="#ff758f"/>
+        <stop offset="35%" stop-color="#ff2e4c"/>
+        <stop offset="78%" stop-color="#d90429"/>
+        <stop offset="100%" stop-color="#9b0016"/>
+      </radialGradient>
+    </defs>
+    <ellipse cx="80" cy="132" rx="68" ry="7" fill="rgba(0,0,0,0.55)"/>
+    <!-- پوست سبز بیرونی -->
+    <path d="M6 128 Q80 8 154 128 Z" fill="url(#wmGreen${flip})"/>
+    <!-- رگه‌های روشن روی پوست هندوانه -->
+    <path d="M28 112 Q36 86 42 115 M55 86 Q66 62 72 92 M95 85 Q104 62 112 92 M122 110 Q132 86 140 114" stroke="#74c69d" stroke-width="4" fill="none" stroke-linecap="round" opacity="0.45"/>
+    <!-- پوست سفید داخلی -->
+    <path d="M14 128 Q80 20 146 128 Z" fill="url(#wmRind${flip})"/>
+    <!-- گوشت قرمز هندوانه -->
+    <path d="M21 128 Q80 32 139 128 Z" fill="url(#wmFlesh${flip})"/>
+    <!-- برق سطح گوشت -->
+    <path d="M40 116 Q80 56 120 116 Q80 72 40 116 Z" fill="#ffffff" opacity="0.22"/>
+    <!-- دانه‌های هندوانه -->
+    <g fill="#1b1b1b">
+      <ellipse cx="62" cy="94" rx="3.2" ry="5.5" transform="rotate(-22 62 94)"/>
+      <ellipse cx="80" cy="82" rx="3.4" ry="5.8"/>
+      <ellipse cx="98" cy="94" rx="3.2" ry="5.5" transform="rotate(22 98 94)"/>
+      <ellipse cx="50" cy="112" rx="3" ry="5" transform="rotate(-32 50 112)"/>
+      <ellipse cx="72" cy="108" rx="3.2" ry="5.2" transform="rotate(-8 72 108)"/>
+      <ellipse cx="90" cy="108" rx="3.2" ry="5.2" transform="rotate(10 90 108)"/>
+      <ellipse cx="110" cy="112" rx="3" ry="5" transform="rotate(32 110 112)"/>
+    </g>
+    <!-- برق روی دانه‌ها -->
+    <g fill="#ffffff" opacity="0.6">
+      <circle cx="61" cy="92" r="0.9"/><circle cx="79" cy="80" r="1"/>
+      <circle cx="97" cy="92" r="0.9"/><circle cx="71" cy="106" r="0.9"/>
+      <circle cx="89" cy="106" r="0.9"/>
+    </g>
+  </svg>`;
+
+  // ظرف مسی پر و سرریز از آجیل واقعی
+  const nutBowl = `
+  <svg viewBox="0 0 360 145" preserveAspectRatio="xMidYMax meet" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <linearGradient id="bowlBody" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="#5c2810"/>
+        <stop offset="30%" stop-color="#b56531"/>
+        <stop offset="55%" stop-color="#e6a15c"/>
+        <stop offset="80%" stop-color="#8a421d"/>
+        <stop offset="100%" stop-color="#3d1707"/>
+      </linearGradient>
+      <linearGradient id="bowlRim" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#f7cfa0"/>
+        <stop offset="50%" stop-color="#c9793b"/>
+        <stop offset="100%" stop-color="#6e3212"/>
+      </linearGradient>
+      <radialGradient id="almondG" cx="35%" cy="30%" r="70%">
+        <stop offset="0%" stop-color="#e6b87d"/>
+        <stop offset="65%" stop-color="#b37236"/>
+        <stop offset="100%" stop-color="#6e3f16"/>
+      </radialGradient>
+      <radialGradient id="walnutG" cx="35%" cy="30%" r="70%">
+        <stop offset="0%" stop-color="#d49b63"/>
+        <stop offset="60%" stop-color="#9c6230"/>
+        <stop offset="100%" stop-color="#593212"/>
+      </radialGradient>
+      <radialGradient id="pistachioG" cx="40%" cy="30%" r="70%">
+        <stop offset="0%" stop-color="#f3e5ab"/>
+        <stop offset="75%" stop-color="#cbb682"/>
+        <stop offset="100%" stop-color="#8a7646"/>
+      </radialGradient>
+      <radialGradient id="hazelnutG" cx="35%" cy="30%" r="70%">
+        <stop offset="0%" stop-color="#b86b35"/>
+        <stop offset="65%" stop-color="#7a3e16"/>
+        <stop offset="100%" stop-color="#421c06"/>
+      </radialGradient>
+    </defs>
+
+    <ellipse cx="180" cy="138" rx="150" ry="9" fill="rgba(0,0,0,0.65)"/>
+
+    <!-- تودهٔ فشرده آجیل که ظرف را تا بالا پر کرده -->
+    <path d="M32 88 Q65 25 180 18 Q295 25 328 88 Z" fill="#4a2410"/>
+    <path d="M45 88 Q85 34 180 28 Q275 34 315 88 Z" fill="#633116"/>
+
+    <!-- لایهٔ اول آجیل درشت -->
+    <!-- گردوها -->
+    <g>
+      <ellipse cx="95" cy="68" rx="22" ry="17" fill="url(#walnutG)" stroke="#4d260b" stroke-width="1.5"/>
+      <path d="M83 62 Q95 72 107 62 M85 73 Q95 66 105 73 M95 53 L95 83" stroke="#4d260b" stroke-width="2" fill="none"/>
+      <ellipse cx="185" cy="48" rx="23" ry="18" fill="url(#walnutG)" stroke="#4d260b" stroke-width="1.5"/>
+      <path d="M173 42 Q185 52 197 42 M175 54 Q185 47 195 54 M185 33 L185 64" stroke="#4d260b" stroke-width="2" fill="none"/>
+      <ellipse cx="272" cy="66" rx="22" ry="17" fill="url(#walnutG)" stroke="#4d260b" stroke-width="1.5"/>
+      <path d="M260 60 Q272 70 284 60 M262 71 Q272 64 282 71" stroke="#4d260b" stroke-width="2" fill="none"/>
+      <ellipse cx="140" cy="76" rx="20" ry="15" fill="url(#walnutG)" stroke="#4d260b" stroke-width="1.5"/>
+      <ellipse cx="228" cy="74" rx="20" ry="15" fill="url(#walnutG)" stroke="#4d260b" stroke-width="1.5"/>
+    </g>
+
+    <!-- بادام‌ها -->
+    <g stroke="#6b3b14" stroke-width="1.2">
+      <ellipse cx="56" cy="70" rx="18" ry="10" transform="rotate(-28 56 70)" fill="url(#almondG)"/>
+      <path d="M45 76 Q56 70 67 64" stroke="#7a461d" stroke-width="1" fill="none"/>
+      <ellipse cx="128" cy="46" rx="19" ry="10.5" transform="rotate(18 128 46)" fill="url(#almondG)"/>
+      <path d="M116 40 Q128 46 140 52" stroke="#7a461d" stroke-width="1" fill="none"/>
+      <ellipse cx="238" cy="44" rx="19" ry="10.5" transform="rotate(-20 238 44)" fill="url(#almondG)"/>
+      <path d="M226 50 Q238 44 250 38" stroke="#7a461d" stroke-width="1" fill="none"/>
+      <ellipse cx="312" cy="76" rx="18" ry="10" transform="rotate(32 312 76)" fill="url(#almondG)"/>
+    </g>
+
+    <!-- پسته‌های باز با مغز سبز -->
+    <g>
+      <!-- پسته ۱ -->
+      <ellipse cx="80" cy="42" rx="15" ry="9" transform="rotate(32 80 42)" fill="url(#pistachioG)" stroke="#7d6b42" stroke-width="1"/>
+      <ellipse cx="80" cy="42" rx="9" ry="4.5" transform="rotate(32 80 42)" fill="#52b788"/>
+      <!-- پسته ۲ -->
+      <ellipse cx="165" cy="34" rx="16" ry="9.5" transform="rotate(-15 165 34)" fill="url(#pistachioG)" stroke="#7d6b42" stroke-width="1"/>
+      <ellipse cx="165" cy="34" rx="9.5" ry="4.5" transform="rotate(-15 165 34)" fill="#40916c"/>
+      <!-- پسته ۳ -->
+      <ellipse cx="206" cy="32" rx="15" ry="9" transform="rotate(25 206 32)" fill="url(#pistachioG)" stroke="#7d6b42" stroke-width="1"/>
+      <ellipse cx="206" cy="32" rx="9" ry="4.2" transform="rotate(25 206 32)" fill="#52b788"/>
+      <!-- پسته ۴ -->
+      <ellipse cx="290" cy="46" rx="15" ry="9" transform="rotate(-28 290 46)" fill="url(#pistachioG)" stroke="#7d6b42" stroke-width="1"/>
+      <ellipse cx="290" cy="46" rx="9" ry="4.2" transform="rotate(-28 290 46)" fill="#40916c"/>
+    </g>
+
+    <!-- فندق‌ها -->
+    <g fill="url(#hazelnutG)" stroke="#3d1905" stroke-width="1">
+      <circle cx="114" cy="82" r="11"/>
+      <ellipse cx="114" cy="77" rx="5" ry="2.5" fill="#d9a773" stroke="none"/>
+      <circle cx="166" cy="68" r="12"/>
+      <ellipse cx="166" cy="62" rx="5.5" ry="2.5" fill="#d9a773" stroke="none"/>
+      <circle cx="212" cy="66" r="11.5"/>
+      <ellipse cx="212" cy="60" rx="5" ry="2.5" fill="#d9a773" stroke="none"/>
+      <circle cx="254" cy="82" r="11"/>
+      <ellipse cx="254" cy="77" rx="5" ry="2.5" fill="#d9a773" stroke="none"/>
+    </g>
+
+    <!-- نخودچی و دانه‌های انار برای پرکردن کامل درزها -->
+    <g fill="#f3e5ab" stroke="#c9b57a" stroke-width="0.8">
+      <circle cx="68" cy="82" r="5.5"/><circle cx="136" cy="64" r="5.5"/><circle cx="150" cy="86" r="5.5"/>
+      <circle cx="198" cy="82" r="5.5"/><circle cx="236" cy="62" r="5.5"/><circle cx="298" cy="84" r="5.5"/>
+      <circle cx="46" cy="84" r="5"/><circle cx="182" cy="24" r="5"/><circle cx="224" cy="24" r="5"/>
+    </g>
+    <g fill="#d90429">
+      <circle cx="108" cy="54" r="5.5"/><circle cx="144" cy="54" r="5.5"/><circle cx="178" cy="62" r="5.5"/>
+      <circle cx="222" cy="54" r="5.5"/><circle cx="264" cy="54" r="5.5"/><circle cx="284" cy="66" r="5"/>
+      <circle cx="126" cy="88" r="5.5"/><circle cx="196" cy="88" r="5.5"/><circle cx="272" cy="88" r="5.5"/>
+    </g>
+    <g fill="#ffffff" opacity="0.45">
+      <circle cx="107" cy="52" r="1.5"/><circle cx="143" cy="52" r="1.5"/><circle cx="221" cy="52" r="1.5"/>
+      <circle cx="263" cy="52" r="1.5"/><circle cx="125" cy="86" r="1.5"/><circle cx="195" cy="86" r="1.5"/>
+    </g>
+
+    <!-- خود کاسه/ظرف مسی -->
+    <path d="M12 92 L348 92 Q324 140 260 140 L100 140 Q36 140 12 92 Z" fill="url(#bowlBody)"/>
+    <!-- لبه ظرف -->
+    <ellipse cx="180" cy="92" rx="168" ry="13" fill="url(#bowlRim)" stroke="#4d220c" stroke-width="2.5"/>
+    <ellipse cx="180" cy="91" rx="154" ry="8" fill="#421c09"/>
+    <!-- نقش برجسته روی ظرف -->
+    <path d="M55 114 Q180 128 305 114" stroke="#f7cfa0" stroke-width="2.5" fill="none" stroke-dasharray="12 8" opacity="0.65"/>
+  </svg>`;
+
+  decor.innerHTML = `
+    <div class="yalda-real-strip">
+      <div class="yalda-real-item">${wholePomegranate}</div>
+      <div class="yalda-real-item pom-cut">${cutPomegranate}</div>
+      <div class="yalda-real-item wm-left">${watermelonSlice(false)}</div>
+      <div class="yalda-real-item bowl-item">${nutBowl}</div>
+      <div class="yalda-real-item wm-right">${watermelonSlice(true)}</div>
+      <div class="yalda-real-item pom-cut">${cutPomegranate}</div>
+      <div class="yalda-real-item">${wholePomegranate}</div>
+    </div>
+  `;
+})();
+</script></body>
 </html>
