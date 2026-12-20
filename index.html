@@ -203,5 +203,421 @@ function startFlappy() {
   activeGameCleanup = null;
 }
 </script>
+<style>
+  /* --- استایل بخش اشعار و صفحهٔ نمایش شعر --- */
+  #poems .poem-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 14px;
+  }
+  #poems .poem-btn {
+    cursor: pointer;
+    background: var(--card-bg, #fff);
+    color: var(--text-main, #111);
+    border: 1px solid var(--text-muted, #999);
+    border-radius: 16px;
+    padding: 20px;
+    font-family: inherit;
+    font-size: 1.05rem;
+    font-weight: 700;
+    text-align: center;
+    transition: transform 0.15s ease;
+  }
+  #poems .poem-btn:active {
+    transform: scale(0.97);
+  }
+  #poemViewer {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    background: var(--bg-main, #111);
+    color: var(--text-main, #fff);
+    overflow-y: auto;
+    padding: 16px 18px 40px;
+    direction: rtl;
+  }
+  #poemViewer .viewer-top {
+    position: sticky;
+    top: 0;
+    background: var(--bg-main, #111);
+    padding: 10px 0 14px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid var(--text-muted, #666);
+    margin-bottom: 20px;
+    z-index: 10;
+  }
+  #poemViewer .viewer-title {
+    font-size: 1.15rem;
+    font-weight: 800;
+  }
+  #poemViewer .viewer-close {
+    cursor: pointer;
+    background: #d9534f;
+    color: #fff;
+    border: none;
+    border-radius: 10px;
+    padding: 8px 16px;
+    font-family: inherit;
+    font-size: 0.95rem;
+    font-weight: 700;
+  }
+  #poemViewer .viewer-body {
+    max-width: 750px;
+    margin: 0 auto;
+    background: var(--card-bg, #222);
+    border: 1px solid var(--text-muted, #555);
+    border-radius: 16px;
+    padding: 20px 22px;
+    line-height: 2.3;
+    font-size: 1.05rem;
+    white-space: pre-line;
+    text-align: center;
+  }
+
+  /* --- تم یلدا (قرمز اناری و هندوانه‌ای) --- */
+  body[data-theme="yalda"] {
+    --bg-main: #24050a;
+    --text-main: #fff0f2;
+    --text-muted: #d98c96;
+    --card-bg: #3d0a13;
+    --card-border: #7a1424;
+    --accent1: #ff4d6d;
+    --accent2: #e63946;
+    padding-bottom: 115px;
+  }
+  .theme-dot.yalda-dot {
+    background: linear-gradient(135deg, #9b111e 50%, #ff6b81 50%);
+  }
+
+  /* --- نوشتهٔ یلدا مبارک (نارنجی خرمالو) --- */
+  .yalda-greeting {
+    display: none;
+    position: fixed;
+    top: 58px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 9998;
+    color: #ff7518;
+    font-weight: 800;
+    font-size: 1.1rem;
+    text-shadow: 0 0 10px rgba(255, 117, 24, 0.5);
+    background: rgba(36, 5, 10, 0.88);
+    padding: 4px 18px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 117, 24, 0.45);
+    pointer-events: none;
+    white-space: nowrap;
+  }
+  body[data-theme="yalda"] .yalda-greeting {
+    display: block;
+  }
+
+  /* --- تزئینات پایین صفحه (انار، هندوانه، ظرف آجیل فشرده) --- */
+  .yalda-bottom-decor {
+    display: none;
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 108px;
+    z-index: 9996;
+    pointer-events: none;
+    overflow: hidden;
+    background: linear-gradient(to top, rgba(36, 5, 10, 0.94) 40%, rgba(36, 5, 10, 0));
+  }
+  body[data-theme="yalda"] .yalda-bottom-decor {
+    display: block;
+  }
+  .yalda-bottom-decor svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+  @media (max-width: 600px) {
+    .yalda-bottom-decor { height: 88px; }
+    body[data-theme="yalda"] { padding-bottom: 95px; }
+  }
+</style>
+
+<!-- بخش اشعار در صفحه اصلی -->
+<div class="sections-wrapper">
+  <section id="poems" style="margin:30px 0;">
+    <h2 style="border-right:5px solid #e67e22; padding-right:10px; margin-bottom:16px;">اشعار</h2>
+    <div class="poem-grid">
+      <button class="poem-btn" onclick="openPoem('hafez')">📜 اشعار حافظ</button>
+      <button class="poem-btn" onclick="openPoem('parvin')">🌸 اشعار پروین اعتصامی</button>
+    </div>
+  </section>
+</div>
+
+<!-- صفحهٔ تمام‌صفحه نمایش شعر -->
+<div id="poemViewer">
+  <div class="viewer-top">
+    <strong class="viewer-title" id="poemViewerTitle"></strong>
+    <button class="viewer-close" onclick="closePoem()">✖ خروج</button>
+  </div>
+  <div class="viewer-body" id="poemViewerBody"></div>
+</div>
+
+<script>
+  // --- داده‌های اشعار ---
+  const poemsData = {
+    hafez: {
+      title: "دوش دیدم که ملائک در میخانه زدند (حافظ)",
+      text: `دوش دیدم که ملائک درِ میخانه زدند
+گِلِ آدم بسرشتند و به پیمانه زدند
+ساکنانِ حرمِ ستر و عفافِ ملکوت
+با منِ راهنشین، بادهٔ مستانه زدند
+آسمان بارِ امانت نتوانست کشید
+قرعهٔ کار به نامِ منِ دیوانه زدند
+جنگِ هفتاد و دو ملت همه را عذر بنه
+چون ندیدند حقیقت، رهِ افسانه زدند
+شُکرِ ایزد که میانِ من و او صلح افتاد
+صوفیان، رقص‌کنان، ساغرِ شکرانه زدند
+آتش آن نیست که از شعلهٔ او خندد شمع
+آتش آن است که در خرمنِ پروانه زدند
+کس چو حافظ نگشاد از رخِ اندیشه نقاب
+تا سرِ زلفِ سخن را، به قلم شانه زدند`
+    },
+    parvin: {
+      title: "گل بی‌عیب (پروین اعتصامی)",
+      text: `بلبلی گفت سحر با گل سرخ:
+کاین‌همه خار به گرد تو چراست؟
+گل خوشبوی و نکویی چو تو را
+همنشین بودن با خار، خطاست
+هر که پیوند تو جوید، خوار است
+هر که نزدیک تو آید، رسواست
+حاجب قصر تو، هر روز خسی است
+به سر کوی تو هر شب، غوغاست
+ما تو را سیر ندیدیم دمی
+خار دیدیم همی از چپ و راست
+عاشقان در همه جا ننشینند
+خلوت انس و وثاق تو کجاست؟
+خار گاهم سر و گه پای بخسب
+همنشین تو عجب بی‌سر و پاست!
+گل سرخی و نپرسی که چرا
+خار در مهد تو در نشو و نماست؟
+گفت: «زیبایی گل را مستای
+زانکه یک ره خوش و یک دم زیباست
+آن خوشی کز تو گریزد، چه خوشیست؟
+آن صفایی که نماند، چه صفاست؟
+ناگریز است گل از صحبت خار
+چمن و باغ، به فرمان قضاست
+ما شکفتیم که پژمرده شویم
+گل سرخی که دو شب ماند، گیاست
+عاقبت، خوارتر از خار شود
+این گل تازه که محبوب شماست
+رو، گلی جوی که همواره خوش است
+باغ تحقیق از این باغ جداست
+این‌چنین خواستهٔ بی‌غش را
+ز دکان دگری باید خواست
+ما چو رفتیم، گل دیگر هست
+ذات حق، بی‌خلل و بی‌همتاست
+همه را کشتی نسیان، کشتیست
+همه را راه به دریای فناست
+چه توان داشت جز این چشم ز دهر؟
+چه توان کرد؟ فلک بی‌پرواست
+ز ترازوی قضا، شکوه مکن
+که ز وزن همه کس، خواهد کاست
+ره آن پوی که پیدایش از اوست
+لیک با این‌همه، خود ناپیداست
+نتوان گفت که خار از چه دمید
+خار را نیز در این باغ، بهاست
+چرخ با هر که نشاندت، بنشین
+هر چه را خواجه روا دید، رواست
+بنده، شایستهٔ تنهایی نیست
+حق تعالی و تقدس، تنهاست
+گهر معدن مقصود، یکیست
+وانچه برجاست، شبه یا میناست
+خلوتی خواه، کز اغیار تهیست
+دولتی جوی، که بی‌چون و چراست
+هر گلی علت و عیبی دارد
+گل بی‌علت و بی‌عیب، خداست`
+    }
+  };
+
+  function openPoem(key) {
+    const item = poemsData[key];
+    if (!item) return;
+    document.getElementById('poemViewerTitle').textContent = item.title;
+    document.getElementById('poemViewerBody').textContent = item.text;
+    const viewer = document.getElementById('poemViewer');
+    viewer.style.display = 'block';
+    viewer.scrollTop = 0;
+    document.body.style.overflow = 'hidden';
+  }
+
+  function closePoem() {
+    document.getElementById('poemViewer').style.display = 'none';
+    document.body.style.overflow = '';
+  }
+
+  // --- افزودن رنگ یلدا به انتخاب‌گر رنگ بالا ---
+  (function () {
+    const picker = document.querySelector('.theme-picker');
+    if (picker && !document.querySelector('.yalda-dot')) {
+      const btn = document.createElement('button');
+      btn.className = 'theme-dot yalda-dot';
+      btn.title = 'تم یلدا (اناری و هندوانه‌ای)';
+      btn.setAttribute('aria-label', 'تم یلدا');
+      btn.style.cursor = 'pointer';
+      btn.style.border = '2px solid #fff';
+      btn.onclick = function () {
+        document.body.setAttribute('data-theme', 'yalda');
+        document.querySelectorAll('.theme-dot').forEach(function(d) {
+          d.style.transform = 'scale(1)';
+        });
+        btn.style.transform = 'scale(1.15)';
+      };
+      picker.appendChild(btn);
+    }
+
+    // متن یلدا مبارک
+    if (!document.querySelector('.yalda-greeting')) {
+      const greet = document.createElement('div');
+      greet.className = 'yalda-greeting';
+      greet.textContent = 'یلدا مبارک';
+      document.body.appendChild(greet);
+    }
+
+    // تزئینات پایین صفحه (به هم چسبیده و بدون فاصله)
+    if (!document.querySelector('.yalda-bottom-decor')) {
+      const decor = document.createElement('div');
+      decor.className = 'yalda-bottom-decor';
+      decor.setAttribute('aria-hidden', 'true');
+      decor.innerHTML = `
+      <svg viewBox="0 0 1000 140" preserveAspectRatio="xMidYMax meet" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <pattern id="nutFiller" width="24" height="24" patternUnits="userSpaceOnUse">
+            <rect width="24" height="24" fill="#5a311a"/>
+            <circle cx="4" cy="5" r="4.2" fill="#8b4a2b"/>
+            <circle cx="13" cy="4" r="4" fill="#c98a4b"/>
+            <circle cx="21" cy="7" r="4.2" fill="#a66f3f"/>
+            <circle cx="8" cy="14" r="4.5" fill="#6b3e26"/>
+            <circle cx="17" cy="13" r="4.2" fill="#d4a373"/>
+            <circle cx="4" cy="21" r="4" fill="#b22222"/>
+            <circle cx="13" cy="21" r="4.3" fill="#9c6536"/>
+            <circle cx="21" cy="20" r="4" fill="#e0cba8"/>
+          </pattern>
+        </defs>
+
+        <ellipse cx="500" cy="136" rx="330" ry="10" fill="#140205"/>
+
+        <!-- انار کامل چپ -->
+        <g transform="translate(178,72)">
+          <ellipse cx="28" cy="36" rx="27" ry="29" fill="#9b111e"/>
+          <path d="M20 9 L24 1 L28 7 L33 1 L36 9 Z" fill="#7a0c17"/>
+          <ellipse cx="18" cy="26" rx="7" ry="12" fill="#ff758f" opacity="0.4"/>
+        </g>
+
+        <!-- انار نصفه چسبیده -->
+        <g transform="translate(218,84)">
+          <circle cx="26" cy="26" r="25" fill="#7a0c17"/>
+          <circle cx="26" cy="26" r="21" fill="#f7e3c6"/>
+          <circle cx="26" cy="26" r="18" fill="#c9182b"/>
+          <g fill="#ff2e4c">
+            <circle cx="19" cy="19" r="3.3"/><circle cx="27" cy="18" r="3.3"/><circle cx="35" cy="21" r="3.3"/>
+            <circle cx="17" cy="27" r="3.3"/><circle cx="25" cy="26" r="3.3"/><circle cx="33" cy="28" r="3.3"/>
+            <circle cx="21" cy="34" r="3.3"/><circle cx="29" cy="33" r="3.3"/><circle cx="36" cy="34" r="2.8"/>
+          </g>
+        </g>
+
+        <!-- قاچ هندوانه چپ چسبیده -->
+        <g transform="translate(252,24)">
+          <path d="M0 106 Q62 0 124 106 Z" fill="#2d6a4f"/>
+          <path d="M8 106 Q62 14 116 106 Z" fill="#d8f3dc"/>
+          <path d="M15 106 Q62 26 109 106 Z" fill="#e63946"/>
+          <g fill="#1b1b1b">
+            <ellipse cx="55" cy="74" rx="2.6" ry="4.2" transform="rotate(-20 55 74)"/>
+            <ellipse cx="72" cy="76" rx="2.6" ry="4.2" transform="rotate(18 72 76)"/>
+            <ellipse cx="63" cy="54" rx="2.5" ry="4"/>
+            <ellipse cx="42" cy="94" rx="2.4" ry="3.8" transform="rotate(-30 42 94)"/>
+            <ellipse cx="84" cy="94" rx="2.4" ry="3.8" transform="rotate(30 84 94)"/>
+          </g>
+        </g>
+
+        <!-- ظرف پر از آجیل چسبیده و فشرده -->
+        <g transform="translate(350,6)">
+          <path d="M5 88 Q75 14 150 8 Q225 14 295 88 Z" fill="url(#nutFiller)"/>
+
+          <ellipse cx="110" cy="34" rx="14" ry="8" transform="rotate(-15 110 34)" fill="#c98a4b" stroke="#7a461d" stroke-width="1"/>
+          <ellipse cx="150" cy="26" rx="15" ry="9" fill="#a66f3f" stroke="#6b3e26" stroke-width="1.2"/>
+          <ellipse cx="192" cy="30" rx="14" ry="8" transform="rotate(20 192 30)" fill="#d9c39e" stroke="#8c5828" stroke-width="1"/>
+          <ellipse cx="194" cy="31" rx="7" ry="3" transform="rotate(20 194 31)" fill="#52b788"/>
+          <ellipse cx="232" cy="38" rx="14" ry="8" transform="rotate(25 232 38)" fill="#9c6536" stroke="#5e351f" stroke-width="1.2"/>
+
+          <ellipse cx="78" cy="54" rx="15" ry="8" transform="rotate(28 78 54)" fill="#d4a373" stroke="#8c5828" stroke-width="1"/>
+          <ellipse cx="116" cy="52" rx="16" ry="11" fill="#a66f3f" stroke="#6b3e26" stroke-width="1.2"/>
+          <ellipse cx="152" cy="48" rx="15" ry="8" transform="rotate(-12 152 48)" fill="#d9c39e"/>
+          <ellipse cx="153" cy="48" rx="7.5" ry="3" transform="rotate(-12 153 48)" fill="#40916c"/>
+          <ellipse cx="190" cy="52" rx="16" ry="11" fill="#b57c48" stroke="#6b3e26" stroke-width="1.2"/>
+          <ellipse cx="228" cy="56" rx="15" ry="8" transform="rotate(18 228 56)" fill="#c98a4b" stroke="#7a461d" stroke-width="1"/>
+          <ellipse cx="264" cy="62" rx="14" ry="9" transform="rotate(-22 264 62)" fill="#8b4a2b" stroke="#5e351f" stroke-width="1.2"/>
+
+          <circle cx="52" cy="74" r="11" fill="#8b4a2b"/>
+          <ellipse cx="88" cy="74" rx="16" ry="10" transform="rotate(-10 88 74)" fill="#9c6536" stroke="#5e351f" stroke-width="1.2"/>
+          <ellipse cx="128" cy="72" rx="15" ry="9" transform="rotate(15 128 72)" fill="#c98a4b" stroke="#7a461d" stroke-width="1"/>
+          <ellipse cx="164" cy="74" rx="16" ry="11" fill="#a66f3f" stroke="#6b3e26" stroke-width="1.2"/>
+          <ellipse cx="204" cy="72" rx="15" ry="9" transform="rotate(-18 204 72)" fill="#d9c39e"/>
+          <ellipse cx="205" cy="72" rx="7.5" ry="3" transform="rotate(-18 205 72)" fill="#52b788"/>
+          <circle cx="242" cy="76" r="11" fill="#9c6536"/>
+          <ellipse cx="276" cy="82" rx="13" ry="8" transform="rotate(25 276 82)" fill="#b57c48" stroke="#6b3e26" stroke-width="1"/>
+
+          <g fill="#c9182b">
+            <circle cx="98" cy="62" r="4.5"/><circle cx="136" cy="60" r="4.5"/><circle cx="174" cy="64" r="4.5"/>
+            <circle cx="214" cy="62" r="4.5"/><circle cx="248" cy="66" r="4.5"/><circle cx="112" cy="82" r="4.5"/>
+            <circle cx="186" cy="84" r="4.5"/><circle cx="224" cy="82" r="4.5"/>
+          </g>
+          <g fill="#f3e5ab">
+            <circle cx="72" cy="82" r="4.8"/><circle cx="148" cy="84" r="4.8"/><circle cx="256" cy="84" r="4.8"/>
+            <circle cx="122" cy="38" r="4.5"/><circle cx="212" cy="42" r="4.5"/>
+          </g>
+
+          <path d="M0 88 L300 88 Q282 132 225 132 L75 132 Q18 132 0 88 Z" fill="#8c4a27"/>
+          <path d="M12 90 L288 90 Q272 124 220 124 L80 124 Q28 124 12 90 Z" fill="#b86b35"/>
+          <ellipse cx="150" cy="88" rx="150" ry="11" fill="#d4894a" stroke="#6b3418" stroke-width="2.5"/>
+          <path d="M50 108 Q150 120 250 108" stroke="#f4c27a" stroke-width="2.2" fill="none" stroke-dasharray="10 8" opacity="0.75"/>
+        </g>
+
+        <!-- قاچ هندوانه راست چسبیده -->
+        <g transform="translate(624,24)">
+          <path d="M0 106 Q62 0 124 106 Z" fill="#2d6a4f"/>
+          <path d="M8 106 Q62 14 116 106 Z" fill="#d8f3dc"/>
+          <path d="M15 106 Q62 26 109 106 Z" fill="#ff4d6d"/>
+          <g fill="#1b1b1b">
+            <ellipse cx="55" cy="74" rx="2.6" ry="4.2" transform="rotate(-18 55 74)"/>
+            <ellipse cx="72" cy="76" rx="2.6" ry="4.2" transform="rotate(18 72 76)"/>
+            <ellipse cx="63" cy="54" rx="2.5" ry="4"/>
+            <ellipse cx="42" cy="94" rx="2.4" ry="3.8" transform="rotate(-28 42 94)"/>
+            <ellipse cx="84" cy="94" rx="2.4" ry="3.8" transform="rotate(28 84 94)"/>
+          </g>
+        </g>
+
+        <!-- انار نصفه راست چسبیده -->
+        <g transform="translate(728,84)">
+          <circle cx="24" cy="24" r="23" fill="#7a0c17"/>
+          <circle cx="24" cy="24" r="19" fill="#f7e3c6"/>
+          <circle cx="24" cy="24" r="16" fill="#d90429"/>
+          <g fill="#ff4d6d">
+            <circle cx="18" cy="18" r="3"/><circle cx="25" cy="17" r="3"/><circle cx="32" cy="20" r="3"/>
+            <circle cx="16" cy="25" r="3"/><circle cx="24" cy="25" r="3"/><circle cx="31" cy="27" r="3"/>
+            <circle cx="20" cy="32" r="3"/><circle cx="28" cy="31" r="3"/>
+          </g>
+        </g>
+
+        <!-- انار کامل راست چسبیده -->
+        <g transform="translate(762,72)">
+          <ellipse cx="28" cy="36" rx="27" ry="29" fill="#a41623"/>
+          <path d="M20 9 L24 1 L28 7 L33 1 L36 9 Z" fill="#7a0c17"/>
+          <ellipse cx="19" cy="26" rx="7" ry="12" fill="#ff758f" opacity="0.4"/>
+        </g>
+      </svg>`;
+      document.body.appendChild(decor);
+    }
+  })();
+</script>
 </body>
 </html>
