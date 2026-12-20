@@ -2228,5 +2228,350 @@ d.innerHTML=defs+`<div class="yz-row"><div class="yz-it yz-back">${whole}</div><
     wing.insertAdjacentHTML('afterbegin', makeAttachedSeeds(isRight));
   });
 })();
+</script><style id="yldOrganicFinalStyle">
+  body[data-theme="yalda"] .yalda-bottom-decor {
+    display: block !important;
+    position: fixed !important;
+    left: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    width: 100vw !important;
+    height: 112px !important;
+    z-index: 9996 !important;
+    pointer-events: none !important;
+    overflow: hidden !important;
+    padding: 0 !important;
+    background: linear-gradient(to top, #120103 40%, rgba(24, 3, 7, 0.85) 78%, rgba(24, 3, 7, 0) 100%) !important;
+  }
+  .yld-clean-row {
+    display: flex !important;
+    align-items: flex-end !important;
+    justify-content: center !important;
+    width: 100vw !important;
+    height: 100% !important;
+    gap: 0 !important;
+    direction: ltr !important;
+  }
+  .yld-clean-wing {
+    flex: 1 1 0 !important;
+    height: 100% !important;
+    min-width: 0 !important;
+    position: relative !important;
+    display: flex !important;
+    align-items: flex-end !important;
+    z-index: 4 !important;
+  }
+  .yld-clean-wing.left {
+    justify-content: flex-end !important;
+    margin-right: -2.2vw !important;
+  }
+  .yld-clean-wing.right {
+    justify-content: flex-start !important;
+    margin-left: -2.2vw !important;
+  }
+  .yld-clean-wing svg.yld-seed-mound {
+    width: 100% !important;
+    height: 100% !important;
+    display: block !important;
+    overflow: visible !important;
+    filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.75)) !important;
+  }
+  .yld-clean-bowl {
+    flex: 0 0 auto !important;
+    height: 96% !important;
+    aspect-ratio: 292 / 120 !important;
+    margin: 0 -1.5vw !important;
+    z-index: 7 !important;
+    position: relative !important;
+    display: flex !important;
+    align-items: flex-end !important;
+    justify-content: center !important;
+  }
+  .yld-clean-bowl svg {
+    width: 100% !important;
+    height: 100% !important;
+    display: block !important;
+    overflow: visible !important;
+    filter: drop-shadow(0 5px 7px rgba(0, 0, 0, 0.8)) !important;
+  }
+  .yld-clean-wm {
+    position: absolute !important;
+    bottom: -5px !important;
+    font-size: clamp(58px, 15.5vw, 86px) !important;
+    line-height: 1 !important;
+    z-index: 5 !important;
+    user-select: none !important;
+    filter: drop-shadow(0 5px 7px rgba(0, 0, 0, 0.82)) !important;
+  }
+  .yld-clean-wing.left .yld-clean-wm {
+    left: 2% !important;
+    transform: rotate(-9deg) !important;
+  }
+  .yld-clean-wing.right .yld-clean-wm {
+    right: 2% !important;
+    transform: scaleX(-1) rotate(-9deg) !important;
+  }
+  .yld-clean-front-seeds {
+    position: absolute !important;
+    bottom: 0 !important;
+    width: 58% !important;
+    height: 42% !important;
+    z-index: 6 !important;
+    pointer-events: none !important;
+  }
+  .yld-clean-wing.left .yld-clean-front-seeds {
+    right: 0 !important;
+  }
+  .yld-clean-wing.right .yld-clean-front-seeds {
+    left: 0 !important;
+  }
+  @media (min-width: 601px) {
+    body[data-theme="yalda"] .yalda-bottom-decor { height: 128px !important; }
+    .yld-clean-wm { font-size: clamp(78px, 8.5vw, 104px) !important; }
+  }
+</style>
+
+<script id="yldOrganicFinalScript">
+(function () {
+  const decor = document.querySelector('.yalda-bottom-decor');
+  if (!decor) return;
+
+  // تولید دانه‌های نامنظم، به‌هم‌چسبیده و غیرردیفی با PRNG
+  function makeSeedClusterSVG(sideFlip) {
+    let seed = sideFlip ? 987654321 : 123456789;
+    function rand() {
+      seed = (seed * 1664525 + 1013904223) >>> 0;
+      return seed / 4294967296;
+    }
+
+    const defs = `
+      <defs>
+        <radialGradient id="arG1_${sideFlip}" cx="32%" cy="28%" r="70%">
+          <stop offset="0%" stop-color="#ffd6de"/><stop offset="18%" stop-color="#ff2e4f"/>
+          <stop offset="65%" stop-color="#b0001c"/><stop offset="100%" stop-color="#3d0006"/>
+        </radialGradient>
+        <radialGradient id="arG2_${sideFlip}" cx="35%" cy="30%" r="70%">
+          <stop offset="0%" stop-color="#ff9db0"/><stop offset="35%" stop-color="#d90429"/>
+          <stop offset="78%" stop-color="#730010"/><stop offset="100%" stop-color="#2b0003"/>
+        </radialGradient>
+        <radialGradient id="arG3_${sideFlip}" cx="38%" cy="32%" r="70%">
+          <stop offset="0%" stop-color="#ffb8c6"/><stop offset="28%" stop-color="#e01e37"/>
+          <stop offset="72%" stop-color="#8a0015"/><stop offset="100%" stop-color="#330004"/>
+        </radialGradient>
+        <radialGradient id="arG4_${sideFlip}" cx="30%" cy="25%" r="72%">
+          <stop offset="0%" stop-color="#ffe8ed"/><stop offset="25%" stop-color="#ff4769"/>
+          <stop offset="68%" stop-color="#9e0018"/><stop offset="100%" stop-color="#470007"/>
+        </radialGradient>
+      </defs>`;
+
+    // مرز تپه دانه‌ها: در سمت راست (x=260) کاملاً بلند و چسبیده به کاسه، در سمت چپ شیب‌دار تا کنار هندوانه
+    function topLimit(x) {
+      // x از 0 تا 265
+      if (x >= 210) return 14 + (265 - x) * 0.15; // چسبیده به کاسه، ارتفاع کامل
+      if (x >= 120) return 22 + (210 - x) * 0.55;
+      return 72 + (120 - x) * 0.55;
+    }
+
+    const items = [];
+    // تولید متراکم با پراکندگی تصادفی و هم‌پوشانی زیاد (نه ردیفی)
+    for (let i = 0; i < 210; i++) {
+      const x = 6 + rand() * 258;
+      const topY = topLimit(x);
+      const y = topY + rand() * (144 - topY);
+      const rx = 9.5 + rand() * 5.5;
+      const ry = 7.5 + rand() * 4.2;
+      const rot = (rand() - 0.5) * 80;
+      const g = ['arG1','arG2','arG3','arG4'][Math.floor(rand() * 4)];
+      items.push({ x, y, rx, ry, rot, g });
+    }
+
+    // مرتب‌سازی تقریبی از بالا به پایین تا دانه‌های پایین‌تر جلوه کنند
+    items.sort((a, b) => a.y - b.y);
+
+    let seedMarkup = '';
+    items.forEach((it, idx) => {
+      // برخی دانه‌ها کشیده‌تر یا زاویه‌دار برای طبیعی‌تر شدن
+      const hx = (-it.rx * 0.25).toFixed(1);
+      const hy = (-it.ry * 0.25).toFixed(1);
+      const hr = Math.min(it.rx, it.ry) * 0.35;
+      seedMarkup += `
+        <g transform="translate(${it.x.toFixed(1)} ${it.y.toFixed(1)}) rotate(${it.rot.toFixed(1)})">
+          <ellipse rx="${it.rx.toFixed(1)}" ry="${it.ry.toFixed(1)}" fill="url(#${it.g}_${sideFlip})" stroke="#350005" stroke-width="1.3"/>
+          <ellipse cx="${hx}" cy="${hy}" rx="${hr.toFixed(1)}" ry="${(hr*0.65).toFixed(1)}" fill="#ffffff" opacity="0.78"/>
+          <ellipse cx="${(it.rx*0.35).toFixed(1)}" cy="${(it.ry*0.35).toFixed(1)}" rx="${(hr*0.7).toFixed(1)}" ry="${(hr*0.4).toFixed(1)}" fill="#2a0003" opacity="0.35"/>
+        </g>`;
+    });
+
+    // لایه اضافی پرکننده برای بستن کامل درزها
+    let filler = '';
+    for (let i = 0; i < 70; i++) {
+      const x = 10 + rand() * 250;
+      const topY = topLimit(x);
+      const y = topY + 8 + rand() * (140 - topY);
+      const r = 6.5 + rand() * 3;
+      const g = ['arG1','arG2','arG3','arG4'][Math.floor(rand() * 4)];
+      filler += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r.toFixed(1)}" fill="url(#${g}_${sideFlip})" stroke="#2e0004" stroke-width="1"/>`;
+    }
+
+    // بدنه تیره زیرین تا هیچ نقطه خالی دیده نشود (تا x=266 یعنی زیر لبه کاسه)
+    const baseShape = sideFlip
+      ? `M266 148 L266 12 Q210 18 150 36 Q80 65 10 148 Z`
+      : `M266 148 L266 12 Q210 18 150 36 Q80 65 10 148 Z`;
+
+    const transform = sideFlip
+      ? `transform="translate(270 0) scale(-1 1)"`
+      : ``;
+
+    // برای سمت راست باید آینه شود تا x=266 در سمت چپ (چسبیده به کاسه) قرار گیرد
+    return `
+    <svg class="yld-seed-mound" viewBox="0 0 270 150" preserveAspectRatio="xMaxYMax slice" xmlns="http://www.w3.org/2000/svg">
+      ${defs}
+      <g ${transform}>
+        <ellipse cx="145" cy="146" rx="130" ry="6" fill="rgba(0,0,0,0.62)"/>
+        <path d="${baseShape}" fill="#3d0007"/>
+        ${filler}
+        ${seedMarkup}
+        <!-- چند دانه اضافه دقیقاً روی لبه کاسه برای اتصال کامل -->
+        <circle cx="260" cy="80" r="10" fill="url(#arG1_${sideFlip})" stroke="#350005" stroke-width="1.2"/>
+        <circle cx="262" cy="105" r="11" fill="url(#arG2_${sideFlip})" stroke="#350005" stroke-width="1.2"/>
+        <circle cx="258" cy="128" r="10.5" fill="url(#arG3_${sideFlip})" stroke="#350005" stroke-width="1.2"/>
+        <circle cx="259" cy="54" r="9.5" fill="url(#arG4_${sideFlip})" stroke="#350005" stroke-width="1.2"/>
+      </g>
+    </svg>`;
+  }
+
+  // کاسه سفید با آجیل رنگارنگ
+  const bowlSVG = `
+  <svg viewBox="24 20 292 120" preserveAspectRatio="xMidYMax meet" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <linearGradient id="c3Body" x1="0" y1="0" x2="1" y2="0.3">
+        <stop offset="0%" stop-color="#b8c4d0"/><stop offset="18%" stop-color="#eef3f8"/>
+        <stop offset="42%" stop-color="#ffffff"/><stop offset="68%" stop-color="#e3ebf2"/>
+        <stop offset="88%" stop-color="#a7b4c2"/><stop offset="100%" stop-color="#7c8b9b"/>
+      </linearGradient>
+      <linearGradient id="c3Inner" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#9aa8b8"/><stop offset="100%" stop-color="#5c6a7a"/>
+      </linearGradient>
+      <linearGradient id="c3Rim" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#ffffff"/><stop offset="65%" stop-color="#e6edf3"/>
+        <stop offset="100%" stop-color="#b0bcc9"/>
+      </linearGradient>
+      <radialGradient id="mWal" cx="38%" cy="32%" r="68%"><stop offset="0%" stop-color="#ecc08e"/><stop offset="50%" stop-color="#b5763c"/><stop offset="100%" stop-color="#5c310f"/></radialGradient>
+      <radialGradient id="mAlm" cx="35%" cy="30%" r="70%"><stop offset="0%" stop-color="#f7d49e"/><stop offset="55%" stop-color="#c27a38"/><stop offset="100%" stop-color="#6b380d"/></radialGradient>
+      <radialGradient id="mCashew" cx="40%" cy="30%" r="70%"><stop offset="0%" stop-color="#fff4cf"/><stop offset="60%" stop-color="#edd08a"/><stop offset="100%" stop-color="#b89346"/></radialGradient>
+      <radialGradient id="mPis" cx="40%" cy="30%" r="70%"><stop offset="0%" stop-color="#fffbe8"/><stop offset="65%" stop-color="#dec892"/><stop offset="100%" stop-color="#947c47"/></radialGradient>
+      <radialGradient id="mGrn" cx="40%" cy="35%" r="65%"><stop offset="0%" stop-color="#b8f59e"/><stop offset="55%" stop-color="#52b76b"/><stop offset="100%" stop-color="#247039"/></radialGradient>
+      <radialGradient id="mGrn2" cx="40%" cy="35%" r="65%"><stop offset="0%" stop-color="#e3f79a"/><stop offset="60%" stop-color="#8ac926"/><stop offset="100%" stop-color="#4d7c0f"/></radialGradient>
+      <radialGradient id="mHaz" cx="36%" cy="30%" r="68%"><stop offset="0%" stop-color="#e6955c"/><stop offset="55%" stop-color="#9c491b"/><stop offset="100%" stop-color="#421805"/></radialGradient>
+      <radialGradient id="mPlum" cx="38%" cy="30%" r="68%"><stop offset="0%" stop-color="#9d6b9d"/><stop offset="55%" stop-color="#5a245e"/><stop offset="100%" stop-color="#260b2b"/></radialGradient>
+      <radialGradient id="mRaisin" cx="38%" cy="30%" r="68%"><stop offset="0%" stop-color="#fff08a"/><stop offset="55%" stop-color="#f2c018"/><stop offset="100%" stop-color="#a87900"/></radialGradient>
+    </defs>
+    <ellipse cx="170" cy="138" rx="142" ry="7.5" fill="rgba(0,0,0,0.65)"/>
+    <ellipse cx="170" cy="80" rx="146" ry="18" fill="#d8e2ec" stroke="#9aa8b8"/>
+    <ellipse cx="170" cy="82" rx="138" ry="14.5" fill="url(#c3Inner)"/>
+    <path d="M45 82 Q85 32 170 27 Q255 32 295 82 Z" fill="#42200c"/>
+    <path d="M58 82 Q95 40 170 36 Q245 40 282 82 Z" fill="#5e2d10"/>
+    <!-- کشمش و توت -->
+    <g stroke="#4d2609" stroke-width="0.8">
+      <ellipse cx="78" cy="66" rx="8" ry="5" transform="rotate(-20 78 66)" fill="url(#mRaisin)"/>
+      <ellipse cx="96" cy="50" rx="8.5" ry="5" transform="rotate(15 96 50)" fill="url(#mRaisin)"/>
+      <ellipse cx="150" cy="44" rx="8" ry="5" fill="url(#mRaisin)"/>
+      <ellipse cx="214" cy="48" rx="8.5" ry="5" transform="rotate(-15 214 48)" fill="url(#mRaisin)"/>
+      <ellipse cx="258" cy="64" rx="8" ry="5" transform="rotate(25 258 64)" fill="url(#mRaisin)"/>
+      <ellipse cx="132" cy="62" rx="7.5" ry="5" fill="url(#mRaisin)"/>
+      <ellipse cx="196" cy="64" rx="7.5" ry="5" fill="url(#mRaisin)"/>
+      <ellipse cx="68" cy="56" rx="8.5" ry="6.5" fill="url(#mPlum)"/>
+      <ellipse cx="118" cy="42" rx="8" ry="6" fill="url(#mPlum)"/>
+      <ellipse cx="182" cy="38" rx="8.5" ry="6.2" fill="url(#mPlum)"/>
+      <ellipse cx="242" cy="46" rx="8" ry="6" fill="url(#mPlum)"/>
+      <ellipse cx="276" cy="72" rx="8" ry="6" fill="url(#mPlum)"/>
+      <ellipse cx="158" cy="64" rx="7.5" ry="5.5" fill="url(#mPlum)"/>
+    </g>
+    <!-- گردو -->
+    <g stroke="#3d1b05" stroke-width="1.1">
+      <g transform="translate(102,68) rotate(-18)"><ellipse rx="17" ry="13" fill="url(#mWal)"/><path d="M-9-3Q0 5 9-3M-8 5Q0-1 8 5" stroke="#3d1b05" stroke-width="1.3" fill="none"/></g>
+      <g transform="translate(172,50) rotate(12)"><ellipse rx="18" ry="14" fill="url(#mWal)"/><path d="M-9-3Q0 6 9-3M-8 6Q0-1 8 6" stroke="#3d1b05" stroke-width="1.3" fill="none"/></g>
+      <g transform="translate(234,60) rotate(22)"><ellipse rx="17" ry="13" fill="url(#mWal)"/></g>
+      <g transform="translate(136,74) rotate(6)"><ellipse rx="16" ry="12" fill="url(#mWal)"/></g>
+      <g transform="translate(204,72) rotate(-14)"><ellipse rx="16" ry="12" fill="url(#mWal)"/></g>
+    </g>
+    <!-- بادام -->
+    <g stroke="#66350d" stroke-width="0.9">
+      <g transform="translate(84,76) rotate(-28)"><path d="M-15 0C-15-5.5-5-8.5 13-2.5 16-2 16 2 13 2.5-5 8.5-15 5.5-15 0Z" fill="url(#mAlm)"/></g>
+      <g transform="translate(140,48) rotate(22)"><path d="M-15 0C-15-5.5-5-8.5 13-2.5 16-2 16 2 13 2.5-5 8.5-15 5.5-15 0Z" fill="url(#mAlm)"/></g>
+      <g transform="translate(198,44) rotate(-16)"><path d="M-15 0C-15-5.5-5-8.5 13-2.5 16-2 16 2 13 2.5-5 8.5-15 5.5-15 0Z" fill="url(#mAlm)"/></g>
+      <g transform="translate(264,72) rotate(32)"><path d="M-15 0C-15-5.5-5-8.5 13-2.5 16-2 16 2 13 2.5-5 8.5-15 5.5-15 0Z" fill="url(#mAlm)"/></g>
+    </g>
+    <!-- بادام هندی -->
+    <g stroke="#8c6d2f" stroke-width="0.9">
+      <path d="M68 74 C64 64, 76 58, 84 66 C88 70, 84 78, 76 78 C72 78, 70 76, 68 74Z" fill="url(#mCashew)"/>
+      <path d="M152 56 C148 46, 160 40, 168 48 C172 52, 168 60, 160 60 C156 60, 154 58, 152 56Z" fill="url(#mCashew)"/>
+      <path d="M220 54 C216 44, 228 38, 236 46 C240 50, 236 58, 228 58 C224 58, 222 56, 220 54Z" fill="url(#mCashew)"/>
+      <path d="M246 74 C242 64, 254 58, 262 66 C266 70, 262 78, 254 78 C250 78, 248 76, 246 74Z" fill="url(#mCashew)"/>
+    </g>
+    <!-- پسته سبز -->
+    <g>
+      <g transform="translate(88,44) rotate(28)"><ellipse rx="15" ry="9" fill="url(#mPis)" stroke="#756034" stroke-width="0.9"/><ellipse cx="-1" rx="9.5" ry="4.8" fill="url(#mGrn)" stroke="#1f5e2c" stroke-width="0.7"/></g>
+      <g transform="translate(122,52) rotate(-22)"><ellipse rx="14.5" ry="8.5" fill="url(#mPis)" stroke="#756034" stroke-width="0.9"/><ellipse cx="-1" rx="9" ry="4.5" fill="url(#mGrn2)" stroke="#4d7c0f" stroke-width="0.7"/></g>
+      <g transform="translate(166,32) rotate(-15)"><ellipse rx="15.5" ry="9" fill="url(#mPis)" stroke="#756034" stroke-width="0.9"/><ellipse cx="-1" rx="10" ry="4.8" fill="url(#mGrn)" stroke="#1f5e2c" stroke-width="0.7"/></g>
+      <g transform="translate(190,46) rotate(18)"><ellipse rx="15" ry="8.5" fill="url(#mPis)" stroke="#756034" stroke-width="0.9"/><ellipse cx="-1" rx="9.5" ry="4.5" fill="url(#mGrn2)" stroke="#4d7c0f" stroke-width="0.7"/></g>
+      <g transform="translate(224,36) rotate(26)"><ellipse rx="15" ry="9" fill="url(#mPis)" stroke="#756034" stroke-width="0.9"/><ellipse cx="-1" rx="9.5" ry="4.8" fill="url(#mGrn)" stroke="#1f5e2c" stroke-width="0.7"/></g>
+      <g transform="translate(256,54) rotate(-28)"><ellipse rx="14.5" ry="8.5" fill="url(#mPis)" stroke="#756034" stroke-width="0.9"/><ellipse cx="-1" rx="9" ry="4.5" fill="url(#mGrn2)" stroke="#4d7c0f" stroke-width="0.7"/></g>
+      <g transform="translate(146,66) rotate(-10)"><ellipse rx="14" ry="8" fill="url(#mPis)" stroke="#756034" stroke-width="0.9"/><ellipse cx="-1" rx="8.5" ry="4.2" fill="url(#mGrn)" stroke="#1f5e2c" stroke-width="0.7"/></g>
+    </g>
+    <!-- فندق -->
+    <g stroke="#361403" stroke-width="0.9">
+      <circle cx="112" cy="60" r="9" fill="url(#mHaz)"/><ellipse cx="112" cy="56" rx="4" ry="1.8" fill="#f0c999" stroke="none"/>
+      <circle cx="176" cy="72" r="9.5" fill="url(#mHaz)"/><ellipse cx="176" cy="68" rx="4.2" ry="1.8" fill="#f0c999" stroke="none"/>
+      <circle cx="212" cy="60" r="9" fill="url(#mHaz)"/><ellipse cx="212" cy="56" rx="4" ry="1.8" fill="#f0c999" stroke="none"/>
+    </g>
+    <!-- زرشک قرمز -->
+    <g fill="#e01e37" stroke="#5c000d" stroke-width="0.6">
+      <circle cx="106" cy="74" r="4.8"/><circle cx="164" cy="58" r="5"/><circle cx="238" cy="70" r="4.8"/>
+      <circle cx="196" cy="58" r="4.6"/><circle cx="80" cy="60" r="4.6"/><circle cx="274" cy="62" r="4.5"/>
+    </g>
+    <!-- بدنه و لبه جلویی کاسه -->
+    <path d="M24 80 L316 80 Q300 136 242 138 L98 138 Q40 136 24 80 Z" fill="url(#c3Body)" stroke="#94a3b8" stroke-width="1.2"/>
+    <path d="M24 80 Q170 104 316 80 Q314 89 308 92 Q170 114 32 92 Q26 89 24 80 Z" fill="url(#c3Rim)" stroke="#b0bcc9" stroke-width="1.2"/>
+    <path d="M26 81 Q170 105 314 81" stroke="#ffffff" stroke-width="2.2" fill="none" opacity="0.9"/>
+    <path d="M62 108 Q170 122 278 108" stroke="#cbd5e1" stroke-width="2" fill="none" opacity="0.8"/>
+  </svg>`;
+
+  // چند دانه جلوی هندوانه برای اینکه کاملاً دورش دانه باشد
+  const frontSeedsSVG = (flip) => `
+  <svg class="yld-clean-front-seeds" viewBox="0 0 140 60" preserveAspectRatio="xMaxYMax meet" xmlns="http://www.w3.org/2000/svg" style="transform:scaleX(${flip ? -1 : 1})">
+    <circle cx="120" cy="42" r="9.5" fill="url(#arG1_${flip})" stroke="#350005" stroke-width="1.1"/>
+    <circle cx="102" cy="48" r="10" fill="url(#arG2_${flip})" stroke="#350005" stroke-width="1.1"/>
+    <circle cx="84" cy="44" r="9" fill="url(#arG3_${flip})" stroke="#350005" stroke-width="1.1"/>
+    <circle cx="66" cy="50" r="9.5" fill="url(#arG4_${flip})" stroke="#350005" stroke-width="1.1"/>
+    <circle cx="48" cy="46" r="8.5" fill="url(#arG1_${flip})" stroke="#350005" stroke-width="1.1"/>
+    <circle cx="32" cy="52" r="8" fill="url(#arG2_${flip})" stroke="#350005" stroke-width="1.1"/>
+    <circle cx="112" cy="32" r="7.5" fill="url(#arG3_${flip})" stroke="#350005" stroke-width="1"/>
+    <circle cx="92" cy="34" r="7.5" fill="url(#arG4_${flip})" stroke="#350005" stroke-width="1"/>
+    <circle cx="74" cy="36" r="7" fill="url(#arG1_${flip})" stroke="#350005" stroke-width="1"/>
+    <g fill="#fff" opacity="0.78">
+      <circle cx="117" cy="39" r="2"/><circle cx="99" cy="45" r="2"/><circle cx="81" cy="41" r="1.8"/>
+      <circle cx="63" cy="47" r="1.9"/><circle cx="45" cy="43" r="1.8"/><circle cx="29" cy="49" r="1.7"/>
+    </g>
+  </svg>`;
+
+  decor.innerHTML = `
+    <div class="yld-clean-row">
+      <div class="yld-clean-wing left">
+        ${makeSeedClusterSVG(false)}
+        <span class="yld-clean-wm">🍉</span>
+        ${frontSeedsSVG(false)}
+      </div>
+      <div class="yld-clean-bowl">
+        ${bowlSVG}
+      </div>
+      <div class="yld-clean-wing right">
+        ${makeSeedClusterSVG(true)}
+        <span class="yld-clean-wm">🍉</span>
+        ${frontSeedsSVG(true)}
+      </div>
+    </div>
+  `;
+})();
 </script>/body>
 </html>
