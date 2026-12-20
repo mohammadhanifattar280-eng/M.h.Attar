@@ -2016,5 +2016,127 @@ d.innerHTML=defs+`<div class="yz-row"><div class="yz-it yz-back">${whole}</div><
     wing.insertAdjacentHTML('afterbegin', makeClusteredSeeds(isRight));
   });
 })();
+</script><style id="yldTallSeedsNearWM">
+  body[data-theme="yalda"] .yalda-bottom-decor {
+    height: 112px !important;
+  }
+  @media (min-width: 601px) {
+    body[data-theme="yalda"] .yalda-bottom-decor {
+      height: 126px !important;
+    }
+  }
+  .yld-wing .seeds-bg {
+    width: 100% !important;
+    height: 100% !important;
+  }
+  /* نزدیک‌تر کردن هندوانه به کاسه */
+  .yld-wing-left .yld-wm-near {
+    right: 0.4vw !important;
+  }
+  .yld-wing-right .yld-wm-near {
+    left: 0.4vw !important;
+  }
+  /* هم‌قد نگه داشتن هندوانه با تودهٔ دانه‌ها و کاسه */
+  .yld-wing .yld-wm-near {
+    font-size: clamp(80px, 20vw, 108px) !important;
+    bottom: -8px !important;
+  }
+  @media (min-width: 601px) {
+    .yld-wing .yld-wm-near {
+      font-size: clamp(98px, 13vw, 120px) !important;
+      bottom: -9px !important;
+    }
+  }
+</style>
+
+<script id="yldTallSeedsNearWMScript">
+(function () {
+  const wings = document.querySelectorAll('.yld-wing');
+  if (!wings.length) return;
+
+  const makeTallDenseSeeds = (flip) => {
+    let circles = '';
+    let shines = '';
+    let idx = 0;
+
+    // ردیف‌های تپه از بالا (قله) تا پایین (پهن)، کاملاً متراکم و به‌هم‌چسبیده
+    const rows = [
+      [14, 104, 116, 11.5, 6.8],
+      [25, 89, 131, 12.5, 7.3],
+      [36, 73, 147, 13.2, 7.8],
+      [47, 57, 163, 13.8, 8.2],
+      [59, 41, 179, 14.2, 8.5],
+      [71, 27, 193, 14.6, 8.7],
+      [83, 16, 204, 15.0, 8.8],
+      [95, 10, 210, 15.2, 8.9],
+      [107, 6, 214, 15.4, 8.9],
+      [119, 4, 216, 15.4, 8.9],
+      [131, 4, 216, 15.4, 8.8],
+      [142, 7, 213, 15.4, 8.5]
+    ];
+
+    rows.forEach(([y, x1, x2, step, r], rowIdx) => {
+      const offset = (rowIdx % 2) * (step / 2);
+      for (let x = x1 + offset; x <= x2; x += step) {
+        if (x < x1) continue;
+        idx++;
+        const grad = idx % 3 === 0 ? `tSeedC_${flip}` : (idx % 2 === 0 ? `tSeedB_${flip}` : `tSeedA_${flip}`);
+        const jx = ((idx % 3) - 1) * 0.8;
+        const jy = ((idx % 2) ? 0.8 : -0.8);
+        const cx = x + jx;
+        const cy = y + jy;
+        circles += `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${r.toFixed(1)}" fill="url(#${grad})" stroke="#380006" stroke-width="1.1"/>`;
+        shines += `<circle cx="${(cx - r * 0.28).toFixed(1)}" cy="${(cy - r * 0.28).toFixed(1)}" r="${(r * 0.23).toFixed(1)}" fill="#ffffff" opacity="0.84"/>`;
+      }
+    });
+
+    // دانه‌های پرکننده اضافی در درزها برای یکدست و بدون‌فاصله شدن
+    const fillers = [
+      [110, 20], [98, 31], [122, 31], [82, 42], [138, 42],
+      [66, 54], [154, 54], [50, 66], [170, 66], [34, 78], [186, 78],
+      [22, 90], [198, 90], [14, 102], [206, 102], [10, 114], [210, 114],
+      [10, 126], [210, 126], [16, 137], [204, 137],
+      [110, 90], [110, 112], [110, 130]
+    ];
+    fillers.forEach(([cx, cy], i) => {
+      const r = 7.6 + (i % 3) * 0.4;
+      const grad = i % 3 === 0 ? `tSeedC_${flip}` : (i % 2 === 0 ? `tSeedB_${flip}` : `tSeedA_${flip}`);
+      circles += `<circle cx="${cx}" cy="${cy}" r="${r.toFixed(1)}" fill="url(#${grad})" stroke="#380006" stroke-width="1"/>`;
+      shines += `<circle cx="${cx - 2}" cy="${cy - 2}" r="1.7" fill="#ffffff" opacity="0.8"/>`;
+    });
+
+    return `
+    <svg class="seeds-bg" viewBox="0 0 220 148" preserveAspectRatio="xMidYMax slice" xmlns="http://www.w3.org/2000/svg" style="transform:scaleX(${flip ? -1 : 1})">
+      <defs>
+        <radialGradient id="tSeedA_${flip}" cx="34%" cy="28%" r="68%">
+          <stop offset="0%" stop-color="#ffe3e8"/><stop offset="20%" stop-color="#ff3859"/>
+          <stop offset="68%" stop-color="#b8001f"/><stop offset="100%" stop-color="#450007"/>
+        </radialGradient>
+        <radialGradient id="tSeedB_${flip}" cx="36%" cy="30%" r="68%">
+          <stop offset="0%" stop-color="#ffb3c2"/><stop offset="36%" stop-color="#d90429"/>
+          <stop offset="78%" stop-color="#7d0013"/><stop offset="100%" stop-color="#330004"/>
+        </radialGradient>
+        <radialGradient id="tSeedC_${flip}" cx="35%" cy="28%" r="68%">
+          <stop offset="0%" stop-color="#ffccd6"/><stop offset="25%" stop-color="#e01e37"/>
+          <stop offset="72%" stop-color="#8f0017"/><stop offset="100%" stop-color="#3b0006"/>
+        </radialGradient>
+      </defs>
+      <!-- سایه زمین -->
+      <ellipse cx="110" cy="142" rx="104" ry="6.5" fill="rgba(0,0,0,0.62)"/>
+      <!-- بدنهٔ تیره پشت تپه تا هیچ فضای خالی دیده نشود -->
+      <path d="M6 145 L6 115 Q12 88 30 68 Q48 46 76 27 Q98 11 110 6 Q122 11 144 27 Q172 46 190 68 Q208 88 214 115 L214 145 Z" fill="#360006"/>
+      <!-- دانه‌های فشرده و بلند تا هم‌قد هندوانه -->
+      <g>${circles}</g>
+      <!-- برق دانه‌ها -->
+      <g>${shines}</g>
+    </svg>`;
+  };
+
+  wings.forEach((wing) => {
+    const isRight = wing.classList.contains('yld-wing-right');
+    wing.querySelector('.seeds-bg')?.remove();
+    wing.insertAdjacentHTML('afterbegin', makeTallDenseSeeds(isRight));
+  });
+})();
 </script>/body>
 </html>
