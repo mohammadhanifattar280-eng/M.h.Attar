@@ -949,5 +949,222 @@ function startFlappy() {
     </div>
   `;
 })();
+</script><style id="yaldaNaturalStyle">
+  body[data-theme="yalda"] .yalda-bottom-decor {
+    display: flex !important;
+    position: fixed;
+    left: 0; right: 0; bottom: 0;
+    width: 100vw;
+    height: 118px;
+    z-index: 9996;
+    pointer-events: none;
+    overflow: hidden;
+    background: linear-gradient(to top, #160204 42%, rgba(28, 4, 8, 0.82) 78%, rgba(28, 4, 8, 0) 100%);
+    align-items: flex-end;
+    justify-content: center;
+    padding: 0;
+  }
+  .yld-strip {
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    width: 104vw;
+    height: 100%;
+    direction: ltr;
+  }
+  .yld-item {
+    height: 100%;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    flex: 1 1 0;
+    min-width: 0;
+    position: relative;
+  }
+  .yld-item svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+    overflow: visible;
+    filter: drop-shadow(0 4px 6px rgba(0,0,0,0.7));
+  }
+  .yld-wm {
+    font-size: clamp(36px, 9vw, 68px);
+    line-height: 1;
+    margin: 0 -1.6vw -4px;
+    filter: drop-shadow(0 4px 6px rgba(0,0,0,0.75));
+    user-select: none;
+    z-index: 4;
+  }
+  .yld-bowl-wrap {
+    flex: 2.2 1 0;
+    height: 100%;
+    position: relative;
+    z-index: 6;
+    margin: 0 -2.2vw;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+  }
+  .yld-bowl-svg {
+    width: 100%;
+    height: 76%;
+    display: block;
+    filter: drop-shadow(0 4px 6px rgba(0,0,0,0.75));
+  }
+  .yld-nuts {
+    position: absolute;
+    top: 2%;
+    left: 8%;
+    right: 8%;
+    height: 62%;
+    display: flex;
+    flex-wrap: wrap;
+    align-content: center;
+    justify-content: center;
+    gap: 0;
+    line-height: 0.68;
+    font-size: clamp(16px, 4.1vw, 32px);
+    letter-spacing: -4px;
+    filter: drop-shadow(0 2px 3px rgba(0,0,0,0.65));
+    user-select: none;
+  }
+  .yld-overlap-l, .yld-overlap-r { margin: 0 -1.8vw; z-index: 3; }
+  @media (max-width: 600px) {
+    body[data-theme="yalda"] .yalda-bottom-decor { height: 96px; }
+  }
+</style>
+
+<script id="yaldaNaturalScript">
+(function () {
+  let decor = document.querySelector('.yalda-bottom-decor');
+  if (!decor) {
+    decor = document.createElement('div');
+    decor.className = 'yalda-bottom-decor';
+    decor.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(decor);
+  }
+
+  // انار طبیعی با پوست بافت‌دار، برگ سبز و تاج
+  const realWholePom = `
+  <svg viewBox="0 0 140 140" preserveAspectRatio="xMidYMax meet" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <radialGradient id="pGrad" cx="34%" cy="28%" r="72%">
+        <stop offset="0%" stop-color="#ff8a95"/>
+        <stop offset="18%" stop-color="#eb213d"/>
+        <stop offset="58%" stop-color="#a8001c"/>
+        <stop offset="88%" stop-color="#52000b"/>
+        <stop offset="100%" stop-color="#2b0004"/>
+      </radialGradient>
+      <filter id="skinNoise" x="-10%" y="-10%" width="120%" height="120%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.15" numOctaves="2" result="noise"/>
+        <feColorMatrix type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 0.12 0" in="noise" result="softNoise"/>
+        <feComposite operator="in" in="softNoise" in2="SourceGraphic" result="tex"/>
+        <feBlend mode="multiply" in="SourceGraphic" in2="tex"/>
+      </filter>
+    </defs>
+    <!-- برگ‌های سبز پشت انار -->
+    <path d="M18 54 C2 42, 4 24, 24 28 C34 16, 54 18, 50 36 Z" fill="#2d6a4f"/>
+    <path d="M104 44 C122 28, 136 38, 124 56 C134 68, 114 76, 102 62 Z" fill="#40916c"/>
+    <!-- سایه تماس -->
+    <ellipse cx="70" cy="132" rx="42" ry="6" fill="rgba(0,0,0,0.55)"/>
+    <!-- تاج انار -->
+    <path d="M54 24 L50 8 L61 16 L66 4 L71 15 L78 5 L83 17 L92 10 L87 26 Z" fill="#8c0616" stroke="#3d0007" stroke-width="1"/>
+    <!-- بدنه -->
+    <path d="M28 48 C24 82, 38 126, 70 128 C102 126, 116 82, 112 48 C109 26, 90 22, 70 22 C50 22, 31 26, 28 48 Z" fill="url(#pGrad)" filter="url(#skinNoise)"/>
+    <!-- برق و انعکاس نور -->
+    <ellipse cx="48" cy="48" rx="11" ry="19" transform="rotate(-22 48 48)" fill="#ffffff" opacity="0.24"/>
+    <path d="M100 60 C105 86, 95 110, 75 122 C90 106, 95 84, 92 58 Z" fill="#260003" opacity="0.5"/>
+  </svg>`;
+
+  // انار نصفه واقعی با دانه‌های یاقوتی براق و پرده‌های سفید
+  const realCutPom = `
+  <svg viewBox="0 0 140 140" preserveAspectRatio="xMidYMax meet" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <radialGradient id="cOuter" cx="35%" cy="30%" r="70%">
+        <stop offset="0%" stop-color="#eb213d"/>
+        <stop offset="70%" stop-color="#8f0017"/>
+        <stop offset="100%" stop-color="#420008"/>
+      </radialGradient>
+      <radialGradient id="aril1" cx="35%" cy="30%" r="65%">
+        <stop offset="0%" stop-color="#ffccd5"/>
+        <stop offset="25%" stop-color="#ff2e4c"/>
+        <stop offset="75%" stop-color="#a8001c"/>
+        <stop offset="100%" stop-color="#4a0009"/>
+      </radialGradient>
+      <radialGradient id="aril2" cx="40%" cy="35%" r="65%">
+        <stop offset="0%" stop-color="#ff99ac"/>
+        <stop offset="40%" stop-color="#d90429"/>
+        <stop offset="100%" stop-color="#5e000d"/>
+      </radialGradient>
+    </defs>
+    <ellipse cx="70" cy="132" rx="48" ry="6" fill="rgba(0,0,0,0.55)"/>
+    <!-- برگ سبز -->
+    <path d="M12 50 C-2 36, 8 18, 28 26 C38 12, 56 20, 44 40 Z" fill="#2d6a4f"/>
+    <!-- پوست بیرونی -->
+    <circle cx="70" cy="72" r="52" fill="url(#cOuter)"/>
+    <!-- پوست سفید داخلی نامنظم -->
+    <path d="M70 24 C96 24, 118 46, 118 72 C118 98, 96 120, 70 120 C44 120, 22 98, 22 72 C22 46, 44 24, 70 24 Z" fill="#f5e4c8"/>
+    <path d="M70 30 C93 30, 112 49, 112 72 C112 95, 93 114, 70 114 C47 114, 28 95, 28 72 C28 49, 47 30, 70 30 Z" fill="#dec198"/>
+    <!-- حفره‌های تیره پشت دانه‌ها -->
+    <circle cx="70" cy="72" r="38" fill="#42030c"/>
+    <!-- پرده‌های سفید بین دانه‌ها -->
+    <path d="M70 34 L70 110 M32 72 L108 72 M42 44 L98 100 M98 44 L42 100" stroke="#f5e4c8" stroke-width="4.5" stroke-linecap="round"/>
+    <!-- دانه‌های یاقوتی -->
+    <g stroke="#47000a" stroke-width="0.8">
+      <circle cx="53" cy="53" r="7.8" fill="url(#aril1)"/><circle cx="66" cy="47" r="8" fill="url(#aril2)"/><circle cx="47" cy="65" r="7.6" fill="url(#aril2)"/><circle cx="59" cy="62" r="8.2" fill="url(#aril1)"/><circle cx="50" cy="76" r="7.5" fill="url(#aril1)"/>
+      <circle cx="79" cy="46" r="7.8" fill="url(#aril2)"/><circle cx="92" cy="54" r="8" fill="url(#aril1)"/><circle cx="80" cy="59" r="8.2" fill="url(#aril2)"/><circle cx="94" cy="67" r="7.6" fill="url(#aril2)"/><circle cx="82" cy="70" r="7.6" fill="url(#aril1)"/>
+      <circle cx="44" cy="88" r="7.8" fill="url(#aril2)"/><circle cx="56" cy="85" r="8.2" fill="url(#aril1)"/><circle cx="50" cy="97" r="7.6" fill="url(#aril1)"/><circle cx="62" cy="97" r="7.8" fill="url(#aril2)"/><circle cx="59" cy="107" r="7.2" fill="url(#aril1)"/>
+      <circle cx="83" cy="85" r="8" fill="url(#aril1)"/><circle cx="96" cy="85" r="7.6" fill="url(#aril2)"/><circle cx="75" cy="97" r="7.8" fill="url(#aril2)"/><circle cx="89" cy="97" r="8" fill="url(#aril1)"/><circle cx="81" cy="107" r="7.2" fill="url(#aril2)"/>
+    </g>
+    <!-- برق روی دانه‌ها -->
+    <g fill="#ffffff" opacity="0.65">
+      <circle cx="51" cy="50" r="1.8"/><circle cx="64" cy="44" r="1.8"/><circle cx="57" cy="59" r="1.8"/>
+      <circle cx="77" cy="43" r="1.8"/><circle cx="90" cy="51" r="1.8"/><circle cx="78" cy="56" r="1.8"/>
+      <circle cx="54" cy="82" r="1.8"/><circle cx="81" cy="82" r="1.8"/><circle cx="60" cy="94" r="1.8"/><circle cx="87" cy="94" r="1.8"/>
+    </g>
+  </svg>`;
+
+  // کاسه مسی
+  const copperBowl = `
+  <svg class="yld-bowl-svg" viewBox="0 0 360 125" preserveAspectRatio="xMidYMax meet" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <linearGradient id="cbGrad" x1="0" y1="0" x2="1" y2="0.5">
+        <stop offset="0%" stop-color="#3d1706"/><stop offset="25%" stop-color="#9e4d1c"/>
+        <stop offset="48%" stop-color="#f7c488"/><stop offset="72%" stop-color="#b56228"/>
+        <stop offset="100%" stop-color="#381405"/>
+      </linearGradient>
+      <linearGradient id="cbRim" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#ffe3ba"/><stop offset="55%" stop-color="#c77432"/><stop offset="100%" stop-color="#592209"/>
+      </linearGradient>
+    </defs>
+    <ellipse cx="180" cy="118" rx="150" ry="7" fill="rgba(0,0,0,0.6)"/>
+    <path d="M16 72 L344 72 Q320 118 255 118 L105 118 Q40 118 16 72 Z" fill="url(#cbGrad)"/>
+    <ellipse cx="180" cy="72" rx="164" ry="12" fill="url(#cbRim)" stroke="#421a06" stroke-width="2.2"/>
+    <ellipse cx="180" cy="71" rx="150" ry="7.5" fill="#3d1706"/>
+    <path d="M60 94 Q180 108 300 94" stroke="#ffe3ba" stroke-width="2" fill="none" stroke-dasharray="10 7" opacity="0.6"/>
+  </svg>`;
+
+  decor.innerHTML = `
+    <div class="yld-strip">
+      <div class="yld-item">${realWholePom}</div>
+      <div class="yld-item yld-overlap-l">${realCutPom}</div>
+      <span class="yld-wm">🍉</span>
+      <div class="yld-bowl-wrap">
+        ${copperBowl}
+        <div class="yld-nuts">
+          <span>🌰</span><span>🥜</span><span>🌰</span><span>🥜</span><span>🌰</span>
+          <span>🥜</span><span>🌰</span><span>🥜</span><span>🌰</span><span>🥜</span>
+          <span>🌰</span><span>🥜</span><span>🌰</span><span>🥜</span><span>🌰</span>
+          <span>🥜</span><span>🌰</span><span>🥜</span><span>🌰</span><span>🥜</span>
+          <span>🌰</span><span>🥜</span><span>🌰</span><span>🥜</span><span>🌰</span>
+        </div>
+      </div>
+      <span class="yld-wm">🍉</span>
+      <div class="yld-item yld-overlap-r">${realCutPom}</div>
+      <div class="yld-item">${realWholePom}</div>
+    </div>
+  `;
+})();
 </script></body>
 </html>
