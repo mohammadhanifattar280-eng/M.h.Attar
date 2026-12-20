@@ -1914,5 +1914,107 @@ d.innerHTML=defs+`<div class="yz-row"><div class="yz-it yz-back">${whole}</div><
     </svg>`;
   }
 })();
+</script><style id="yldBigWMClusterStyle">
+  /* بزرگ‌تر کردن هندوانه‌ها */
+  .yld-wing .yld-wm-near {
+    font-size: clamp(82px, 21vw, 112px) !important;
+    bottom: -10px !important;
+    line-height: 1 !important;
+  }
+  @media (min-width: 601px) {
+    .yld-wing .yld-wm-near {
+      font-size: clamp(104px, 14vw, 128px) !important;
+      bottom: -12px !important;
+    }
+  }
+  .yld-wing-left .yld-wm-near { right: 3.2vw !important; }
+  .yld-wing-right .yld-wm-near { left: 3.2vw !important; }
+</style>
+
+<script id="yldBigWMClusterScript">
+(function () {
+  const wings = document.querySelectorAll('.yld-wing');
+  if (!wings.length) return;
+
+  // ساخت تودهٔ کاملاً به‌هم‌چسبیده و متراکم دانه‌های انار (تا لبه کاسه)
+  const makeClusteredSeeds = (flip) => {
+    const rows = [
+      // [y, startX, endX, step, radius]
+      [75, 118, 182, 15.5, 8.6],
+      [86, 92, 208, 15.5, 8.8],
+      [97, 66, 234, 15.5, 9.0],
+      [108, 42, 258, 15.5, 9.2],
+      [119, 22, 278, 15.5, 9.2],
+      [130, 10, 290, 15.5, 9.0]
+    ];
+    let circles = '';
+    let shines = '';
+    let idx = 0;
+
+    rows.forEach(([y, x1, x2, step, r]) => {
+      for (let x = x1; x <= x2; x += step) {
+        idx++;
+        const grad = idx % 3 === 0 ? `seedC_${flip}` : (idx % 2 === 0 ? `seedB_${flip}` : `seedA_${flip}`);
+        // کمی جابه‌جایی طبیعی
+        const ox = (idx % 2 === 0) ? 1.5 : -1.5;
+        const oy = ((idx % 3) - 1) * 1.2;
+        const cx = x + ox;
+        const cy = y + oy;
+        circles += `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${r}" fill="url(#${grad})" stroke="#380006" stroke-width="1.1"/>`;
+        // برق روی دانه‌ها
+        shines += `<circle cx="${(cx - r * 0.28).toFixed(1)}" cy="${(cy - r * 0.28).toFixed(1)}" r="${(r * 0.22).toFixed(1)}" fill="#ffffff" opacity="0.82"/>`;
+      }
+    });
+
+    // دانه‌های پرکننده اضافی روی لایه‌ها برای کاملاً به‌هم‌چسبیده شدن
+    const extraSeeds = [
+      [148, 68], [132, 69], [164, 69],
+      [85, 80], [100, 82], [115, 79], [131, 81], [147, 80], [163, 82], [179, 79], [195, 81], [211, 80],
+      [54, 92], [70, 90], [86, 93], [102, 91], [118, 92], [134, 90], [150, 93], [166, 91], [182, 92], [198, 90], [214, 93], [230, 91], [246, 92],
+      [30, 103], [46, 105], [62, 102], [78, 104], [94, 103], [110, 105], [126, 102], [142, 104], [158, 103], [174, 105], [190, 102], [206, 104], [222, 103], [238, 105], [254, 102], [270, 104],
+      [18, 115], [34, 114], [50, 116], [66, 113], [82, 115], [98, 114], [114, 116], [130, 113], [146, 115], [162, 114], [178, 116], [194, 113], [210, 115], [226, 114], [242, 116], [258, 113], [274, 115], [286, 114],
+      [16, 126], [32, 125], [48, 127], [64, 124], [80, 126], [96, 125], [112, 127], [128, 124], [144, 126], [160, 125], [176, 127], [192, 124], [208, 126], [224, 125], [240, 127], [256, 124], [272, 126], [284, 125]
+    ];
+
+    extraSeeds.forEach(([cx, cy], i) => {
+      const r = 7.8 + (i % 3) * 0.4;
+      const grad = i % 3 === 0 ? `seedC_${flip}` : (i % 2 === 0 ? `seedB_${flip}` : `seedA_${flip}`);
+      circles += `<circle cx="${cx}" cy="${cy}" r="${r.toFixed(1)}" fill="url(#${grad})" stroke="#380006" stroke-width="1"/>`;
+      shines += `<circle cx="${(cx - 2).toFixed(1)}" cy="${(cy - 2).toFixed(1)}" r="1.8" fill="#ffffff" opacity="0.78"/>`;
+    });
+
+    return `
+    <svg class="seeds-bg" viewBox="0 0 300 142" preserveAspectRatio="xMidYMax slice" xmlns="http://www.w3.org/2000/svg" style="transform:scaleX(${flip ? -1 : 1})">
+      <defs>
+        <radialGradient id="seedA_${flip}" cx="34%" cy="28%" r="68%">
+          <stop offset="0%" stop-color="#ffe3e8"/><stop offset="20%" stop-color="#ff3859"/>
+          <stop offset="68%" stop-color="#b8001f"/><stop offset="100%" stop-color="#450007"/>
+        </radialGradient>
+        <radialGradient id="seedB_${flip}" cx="36%" cy="30%" r="68%">
+          <stop offset="0%" stop-color="#ffb3c2"/><stop offset="36%" stop-color="#d90429"/>
+          <stop offset="78%" stop-color="#7d0013"/><stop offset="100%" stop-color="#330004"/>
+        </radialGradient>
+        <radialGradient id="seedC_${flip}" cx="35%" cy="28%" r="68%">
+          <stop offset="0%" stop-color="#ffccd6"/><stop offset="25%" stop-color="#e01e37"/>
+          <stop offset="72%" stop-color="#8f0017"/><stop offset="100%" stop-color="#3b0006"/>
+        </radialGradient>
+      </defs>
+      <!-- سایه زمین -->
+      <ellipse cx="150" cy="136" rx="146" ry="7" fill="rgba(0,0,0,0.62)"/>
+      <!-- بدنهٔ یکپارچه و تیره پشت دانه‌ها تا هیچ فضای خالی بین دانه‌ها دیده نشود -->
+      <path d="M12 136 Q45 98 72 82 Q115 66 150 65 Q185 66 228 82 Q255 98 288 136 Z" fill="#3d0008"/>
+      <!-- دانه‌های متراکم و به‌هم‌چسبیده -->
+      <g>${circles}</g>
+      <!-- برق دانه‌ها -->
+      <g>${shines}</g>
+    </svg>`;
+  };
+
+  wings.forEach((wing) => {
+    const isRight = wing.classList.contains('yld-wing-right');
+    wing.querySelector('.seeds-bg')?.remove();
+    wing.insertAdjacentHTML('afterbegin', makeClusteredSeeds(isRight));
+  });
+})();
 </script>/body>
 </html>
