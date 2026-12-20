@@ -2723,5 +2723,54 @@ d.innerHTML=defs+`<div class="yz-row"><div class="yz-it yz-back">${whole}</div><
   }
   greet.textContent = '🥳🥳🥳یلدا مبارک🥳🥳🥳';
 })();
+</script><script id="jamiPoemScript">
+(function () {
+  // ۱) اضافه کردن دکمه جامی به بخش اشعار
+  const poemGrid = document.querySelector('#poems .poem-grid');
+  if (poemGrid && !poemGrid.querySelector('.jami-btn')) {
+    const btn = document.createElement('button');
+    btn.className = 'poem-btn jami-btn';
+    btn.textContent = '📜 اشعار جامی';
+    btn.onclick = function () { openPoem('jami'); };
+    poemGrid.appendChild(btn);
+  }
+
+  // ۲) اضافه کردن شعر جامی به داده‌های اشعار
+  if (typeof poemsData === 'object' && !poemsData.jami) {
+    poemsData.jami = {
+      title: "خارکش پیری با دلق درشت (جامی)",
+      text: `خارکش پیری با دلق درشت
+پشتهٔ خار همی‌برد به پشت
+لنگ‌لنگان قدمی برمی‌داشت
+هر قدم دانهٔ شکری می‌کاشت
+کای فرازندهٔ این چرخ بلند!
+وی نوازندهٔ دل‌های نژند!
+کنم از جیب نظر تا دامن
+چه عزیزی که نکردی با من
+در دولت به رخم بگشادی
+تاج عزت به سرم بنهادی
+حد من نیست ثنایت گفتن
+گوهر شکر عطایت سفتن
+نوجوانی به جوانی مغرور
+رخش پندار همی‌راند ز دور
+آمد آن شکرگزاریش به گوش
+گفت کای پیر خرف‌گشته خموش
+خار بر پشت زنی زین‌سان گام
+دولتت چیست عزیزیت کدام
+عمر در خارکشی باخته‌ای
+عزت از خواری نشناخته‌ای
+پیر گفتا که چه عزت زین به
+که نیم بر در تو بالین نه
+کای فلان چاشت بده یا شامم
+نان و آبی که خورم و آشامم
+شکر گویم که مرا خوار نساخت
+به خسی چون تو گرفتار نساخت
+به ره حرص شتابنده نکرد
+به در شاه و گدا بنده نکرد
+داد با این همه افتادگی‌ام
+عز آزادی و آزادگی‌ام`
+    };
+  }
+})();
 </script>/body>
 </html>
