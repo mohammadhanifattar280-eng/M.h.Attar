@@ -1513,5 +1513,126 @@ d.innerHTML=defs+`<div class="yz-row"><div class="yz-it yz-back">${whole}</div><
     margin: 0 2vw !important;
     flex: 1.95 1 0 !important;
   }
-</style>/body>
+</style><style id="yldHeightMatch">
+  /* هم‌اندازه کردن هندوانه با ارتفاع ظرف سفید */
+  .yld-wing .yld-wm-near {
+    font-size: 94px !important;
+    line-height: 1 !important;
+    bottom: -11px !important;
+  }
+  @media (min-width: 601px) {
+    .yld-wing .yld-wm-near {
+      font-size: 114px !important;
+      bottom: -13px !important;
+    }
+  }
+  /* حفظ فاصله از ظرف آجیل */
+  .yld-wing-left .yld-wm-near {
+    right: 4.5vw !important;
+  }
+  .yld-wing-right .yld-wm-near {
+    left: 4.5vw !important;
+  }
+</style>
+
+<script id="yldHeightMatchScript">
+(function () {
+  const wings = document.querySelectorAll('.yld-wing');
+  if (!wings.length) return;
+
+  const makeTallSeeds = (flip) => `
+  <svg class="seeds-bg" viewBox="0 0 300 135" preserveAspectRatio="xMidYMax meet" xmlns="http://www.w3.org/2000/svg" style="transform:scaleX(${flip ? -1 : 1})">
+    <defs>
+      <radialGradient id="tAril1_${flip}" cx="35%" cy="30%" r="65%">
+        <stop offset="0%" stop-color="#ffe3e8"/>
+        <stop offset="22%" stop-color="#ff3355"/>
+        <stop offset="70%" stop-color="#b8001f"/>
+        <stop offset="100%" stop-color="#450007"/>
+      </radialGradient>
+      <radialGradient id="tAril2_${flip}" cx="38%" cy="32%" r="65%">
+        <stop offset="0%" stop-color="#ffb3c2"/>
+        <stop offset="38%" stop-color="#d90429"/>
+        <stop offset="80%" stop-color="#7a0012"/>
+        <stop offset="100%" stop-color="#330004"/>
+      </radialGradient>
+    </defs>
+    <ellipse cx="150" cy="131" rx="142" ry="7.5" fill="rgba(0,0,0,0.58)"/>
+    <!-- توده بلند دانه‌های انار با همان اندازه قبلی تا ارتفاع ظرف آجیل -->
+    <g stroke="#3d0007" stroke-width="0.9">
+      <circle cx="120" cy="28" r="6.8" fill="url(#tAril1_${flip})"/>
+      <circle cx="148" cy="24" r="7.2" fill="url(#tAril2_${flip})"/>
+      <circle cx="176" cy="29" r="6.8" fill="url(#tAril1_${flip})"/>
+      <circle cx="95" cy="36" r="7.2" fill="url(#tAril2_${flip})"/>
+      <circle cx="132" cy="36" r="7.6" fill="url(#tAril1_${flip})"/>
+      <circle cx="162" cy="35" r="7.5" fill="url(#tAril2_${flip})"/>
+      <circle cx="194" cy="38" r="7" fill="url(#tAril1_${flip})"/>
+      <circle cx="70" cy="46" r="7.2" fill="url(#tAril1_${flip})"/>
+      <circle cx="108" cy="46" r="7.8" fill="url(#tAril2_${flip})"/>
+      <circle cx="146" cy="45" r="8" fill="url(#tAril1_${flip})"/>
+      <circle cx="184" cy="47" r="7.6" fill="url(#tAril2_${flip})"/>
+      <circle cx="218" cy="48" r="7.2" fill="url(#tAril1_${flip})"/>
+      <circle cx="46" cy="58" r="7.2" fill="url(#tAril2_${flip})"/>
+      <circle cx="84" cy="57" r="7.8" fill="url(#tAril1_${flip})"/>
+      <circle cx="124" cy="56" r="8" fill="url(#tAril2_${flip})"/>
+      <circle cx="164" cy="57" r="8" fill="url(#tAril1_${flip})"/>
+      <circle cx="202" cy="58" r="7.8" fill="url(#tAril2_${flip})"/>
+      <circle cx="240" cy="59" r="7.4" fill="url(#tAril1_${flip})"/>
+      <circle cx="30" cy="72" r="7.2" fill="url(#tAril1_${flip})"/>
+      <circle cx="66" cy="70" r="7.8" fill="url(#tAril2_${flip})"/>
+      <circle cx="104" cy="69" r="8.2" fill="url(#tAril1_${flip})"/>
+      <circle cx="144" cy="68" r="8.2" fill="url(#tAril2_${flip})"/>
+      <circle cx="184" cy="69" r="8" fill="url(#tAril1_${flip})"/>
+      <circle cx="222" cy="70" r="7.8" fill="url(#tAril2_${flip})"/>
+      <circle cx="260" cy="72" r="7.5" fill="url(#tAril1_${flip})"/>
+      <circle cx="22" cy="86" r="7.4" fill="url(#tAril2_${flip})"/>
+      <circle cx="54" cy="84" r="7.8" fill="url(#tAril1_${flip})"/>
+      <circle cx="90" cy="83" r="8.2" fill="url(#tAril2_${flip})"/>
+      <circle cx="128" cy="82" r="8.2" fill="url(#tAril1_${flip})"/>
+      <circle cx="168" cy="83" r="8.2" fill="url(#tAril2_${flip})"/>
+      <circle cx="206" cy="84" r="8" fill="url(#tAril1_${flip})"/>
+      <circle cx="244" cy="85" r="7.8" fill="url(#tAril2_${flip})"/>
+      <circle cx="278" cy="86" r="7.4" fill="url(#tAril1_${flip})"/>
+      <circle cx="34" cy="98" r="7.6" fill="url(#tAril1_${flip})"/>
+      <circle cx="70" cy="97" r="8" fill="url(#tAril2_${flip})"/>
+      <circle cx="108" cy="96" r="8.2" fill="url(#tAril1_${flip})"/>
+      <circle cx="146" cy="96" r="8.2" fill="url(#tAril2_${flip})"/>
+      <circle cx="184" cy="97" r="8.2" fill="url(#tAril1_${flip})"/>
+      <circle cx="222" cy="97" r="8" fill="url(#tAril2_${flip})"/>
+      <circle cx="258" cy="98" r="7.6" fill="url(#tAril1_${flip})"/>
+      <circle cx="24" cy="111" r="7.2" fill="url(#tAril2_${flip})"/>
+      <circle cx="58" cy="110" r="7.8" fill="url(#tAril1_${flip})"/>
+      <circle cx="94" cy="109" r="8" fill="url(#tAril2_${flip})"/>
+      <circle cx="132" cy="108" r="8.2" fill="url(#tAril1_${flip})"/>
+      <circle cx="170" cy="109" r="8.2" fill="url(#tAril2_${flip})"/>
+      <circle cx="208" cy="110" r="8" fill="url(#tAril1_${flip})"/>
+      <circle cx="244" cy="110" r="7.8" fill="url(#tAril2_${flip})"/>
+      <circle cx="278" cy="112" r="7.4" fill="url(#tAril1_${flip})"/>
+      <circle cx="42" cy="123" r="7.2" fill="url(#tAril1_${flip})"/>
+      <circle cx="78" cy="122" r="7.6" fill="url(#tAril2_${flip})"/>
+      <circle cx="116" cy="121" r="7.8" fill="url(#tAril1_${flip})"/>
+      <circle cx="154" cy="122" r="7.8" fill="url(#tAril2_${flip})"/>
+      <circle cx="192" cy="121" r="7.8" fill="url(#tAril1_${flip})"/>
+      <circle cx="228" cy="122" r="7.6" fill="url(#tAril2_${flip})"/>
+      <circle cx="262" cy="123" r="7.2" fill="url(#tAril1_${flip})"/>
+    </g>
+    <!-- برق روی دانه‌ها -->
+    <g fill="#ffffff" opacity="0.78">
+      <circle cx="118" cy="26" r="1.6"/><circle cx="146" cy="22" r="1.7"/><circle cx="130" cy="34" r="1.7"/>
+      <circle cx="106" cy="44" r="1.7"/><circle cx="144" cy="43" r="1.8"/><circle cx="122" cy="54" r="1.8"/>
+      <circle cx="162" cy="55" r="1.8"/><circle cx="102" cy="67" r="1.8"/><circle cx="142" cy="66" r="1.8"/>
+      <circle cx="182" cy="67" r="1.8"/><circle cx="88" cy="81" r="1.8"/><circle cx="126" cy="80" r="1.8"/>
+      <circle cx="166" cy="81" r="1.8"/><circle cx="106" cy="94" r="1.8"/><circle cx="144" cy="94" r="1.8"/>
+      <circle cx="182" cy="95" r="1.8"/><circle cx="92" cy="107" r="1.8"/><circle cx="130" cy="106" r="1.8"/>
+      <circle cx="168" cy="107" r="1.8"/><circle cx="114" cy="119" r="1.7"/><circle cx="152" cy="120" r="1.7"/>
+      <circle cx="190" cy="119" r="1.7"/>
+    </g>
+  </svg>`;
+
+  wings.forEach((wing, index) => {
+    const isRight = wing.classList.contains('yld-wing-right');
+    wing.querySelector('.seeds-bg')?.remove();
+    wing.insertAdjacentHTML('afterbegin', makeTallSeeds(isRight));
+  });
+})();
+</script>/body>
 </html>
