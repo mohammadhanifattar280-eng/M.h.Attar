@@ -6471,5 +6471,634 @@ d.innerHTML=defs+`<div class="yz-row"><div class="yz-it yz-back">${whole}</div><
     raf = requestAnimationFrame(loop);
   }, true);
 })();
-</script>/body>
+</script><style id="bigGoalRealGlovesStyle">
+  #bfStage2 {
+    position: relative;
+    width: 100%;
+    max-width: 380px;
+    margin: 0 auto;
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.6);
+    touch-action: manipulation;
+    user-select: none;
+  }
+  #bfCanvas2 {
+    width: 100%;
+    height: auto;
+    display: block;
+  }
+  #bfKeeperWrap2 {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 88px;
+    height: 138px;
+    transform-origin: 50% 56%;
+    pointer-events: none;
+    z-index: 2;
+    filter: drop-shadow(0 6px 7px rgba(0, 0, 0, 0.48));
+    will-change: transform;
+  }
+  #bfKeeperWrap2 svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+    overflow: visible;
+  }
+  .bf-hard-badge2 {
+    display: inline-block;
+    background: linear-gradient(90deg, #dc2626, #f97316);
+    color: #fff;
+    font-weight: 800;
+    font-size: 0.78rem;
+    padding: 3px 12px;
+    border-radius: 999px;
+    margin-bottom: 6px;
+    box-shadow: 0 0 12px rgba(249, 115, 22, 0.5);
+  }
+</style>
+
+<script id="bigGoalRealGlovesScript">
+(function () {
+  if (window.__bigGoalRealGlovesLoaded) return;
+  window.__bigGoalRealGlovesLoaded = true;
+
+  // ۱) جدا کردن این نسخه از اسکریپت‌های قبلی (تغییر dataset به 2)
+  function hijackCard() {
+    document.querySelectorAll('.game-card').forEach(function (card) {
+      const raw = card.textContent || '';
+      if (raw.includes('فوتبال') || raw.includes('فـوتبال')) {
+        card.dataset.mhaHardFootball = '2';
+        if (raw.includes('فوتبال')) {
+          const walker = document.createTreeWalker(card, NodeFilter.SHOW_TEXT);
+          let node;
+          while ((node = walker.nextNode())) {
+            if (node.nodeValue && node.nodeValue.includes('فوتبال')) {
+              node.nodeValue = node.nodeValue.replace(/فوتبال/g, 'فـوتبال');
+            }
+          }
+        }
+      }
+    });
+  }
+  hijackCard();
+  setTimeout(hijackCard, 500);
+  setTimeout(hijackCard, 1500);
+  new MutationObserver(hijackCard).observe(document.body, { childList: true, subtree: true });
+
+  // ۲) صدای بازی
+  let audioCtx = null;
+  function getCtx() {
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    }
+    if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(function () {});
+    return audioCtx;
+  }
+  function sKick() {
+    const c = getCtx(); if (!c) return;
+    const t = c.currentTime, o = c.createOscillator(), g = c.createGain();
+    o.type = 'sine'; o.frequency.setValueAtTime(165, t);
+    o.frequency.exponentialRampToValueAtTime(45, t + 0.11);
+    g.gain.setValueAtTime(0.55, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.12);
+    o.connect(g).connect(c.destination); o.start(t); o.stop(t + 0.13);
+  }
+  function sSave() {
+    const c = getCtx(); if (!c) return;
+    const t = c.currentTime, o = c.createOscillator(), g = c.createGain();
+    o.type = 'triangle'; o.frequency.setValueAtTime(230, t);
+    o.frequency.exponentialRampToValueAtTime(95, t + 0.09);
+    g.gain.setValueAtTime(0.45, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.1);
+    o.connect(g).connect(c.destination); o.start(t); o.stop(t + 0.11);
+    const buf = c.createBuffer(1, c.sampleRate * 0.08, c.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length);
+    const src = c.createBufferSource(); src.buffer = buf;
+    const f = c.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 1300;
+    const ng = c.createGain(); ng.gain.value = 0.38;
+    src.connect(f).connect(ng).connect(c.destination); src.start(t);
+  }
+  function sPost() {
+    const c = getCtx(); if (!c) return;
+    const t = c.currentTime, o = c.createOscillator(), g = c.createGain();
+    o.type = 'square'; o.frequency.setValueAtTime(860, t);
+    o.frequency.exponentialRampToValueAtTime(430, t + 0.14);
+    g.gain.setValueAtTime(0.26, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
+    o.connect(g).connect(c.destination); o.start(t); o.stop(t + 0.19);
+  }
+  function sGoal() {
+    const c = getCtx(); if (!c) return;
+    const t = c.currentTime;
+    const buf = c.createBuffer(1, c.sampleRate * 0.75, c.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) {
+      const env = Math.sin((i / d.length) * Math.PI);
+      d[i] = (Math.random() * 2 - 1) * env * 0.35;
+    }
+    const src = c.createBufferSource(); src.buffer = buf;
+    const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 950;
+    const g = c.createGain(); g.gain.value = 0.45;
+    src.connect(f).connect(g).connect(c.destination); src.start(t);
+  }
+
+  // ۳) SVG دروازه‌بان با دستکش‌های واقعی (بدون شکل منگوله‌ای)
+  function keeperSVG() {
+    return `
+    <svg viewBox="0 0 150 220" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <radialGradient id="gkSkin" cx="45%" cy="35%" r="65%">
+          <stop offset="0%" stop-color="#ffe4ca"/>
+          <stop offset="55%" stop-color="#efb688"/>
+          <stop offset="100%" stop-color="#b87748"/>
+        </radialGradient>
+        <linearGradient id="gkJersey" x1="0" y1="0" x2="1" y2="0.85">
+          <stop offset="0%" stop-color="#fef08a"/>
+          <stop offset="42%" stop-color="#facc15"/>
+          <stop offset="78%" stop-color="#ca8a04"/>
+          <stop offset="100%" stop-color="#7c4d06"/>
+        </linearGradient>
+        <linearGradient id="gkPants" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#334155"/>
+          <stop offset="55%" stop-color="#1e293b"/>
+          <stop offset="100%" stop-color="#090d16"/>
+        </linearGradient>
+        <linearGradient id="gkSock" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stop-color="#ffffff"/>
+          <stop offset="65%" stop-color="#e2e8f0"/>
+          <stop offset="100%" stop-color="#94a3b8"/>
+        </linearGradient>
+        <linearGradient id="gkBoot" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#374151"/>
+          <stop offset="55%" stop-color="#111827"/>
+          <stop offset="100%" stop-color="#030712"/>
+        </linearGradient>
+        <linearGradient id="gkHair" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#4b301c"/>
+          <stop offset="65%" stop-color="#2b190d"/>
+          <stop offset="100%" stop-color="#140b05"/>
+        </linearGradient>
+
+        <!-- گرادیان دستکش -->
+        <linearGradient id="gLoveBack" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#ffffff"/>
+          <stop offset="65%" stop-color="#f1f5f9"/>
+          <stop offset="100%" stop-color="#cbd5e1"/>
+        </linearGradient>
+        <linearGradient id="gLoveLatex" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#fdba74"/>
+          <stop offset="50%" stop-color="#f97316"/>
+          <stop offset="100%" stop-color="#b45309"/>
+        </linearGradient>
+        <linearGradient id="gLoveCuff" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stop-color="#1e293b"/>
+          <stop offset="50%" stop-color="#0f172a"/>
+          <stop offset="100%" stop-color="#1e293b"/>
+        </linearGradient>
+
+        <!-- قالب دستکش واقعی: مچ در (0,0) و انگشتان به سمت بالا (y منفی) -->
+        <g id="gkGloveShape">
+          <!-- بند مچ -->
+          <rect x="-11" y="-4" width="22" height="9" rx="3" fill="url(#gLoveCuff)"/>
+          <rect x="-5" y="-3.5" width="10" height="8" rx="2" fill="#facc15" opacity="0.9"/>
+          <!-- کف/پشت دست -->
+          <path d="M-10 -4 Q-12 -12 -11 -22 Q-10 -26 -6 -26 L6 -26 Q10 -26 11 -22 Q12 -12 10 -4 Z"
+                fill="url(#gLoveBack)" stroke="#64748b" stroke-width="0.9"/>
+          <!-- قسمت لاستیکی نارنجی کف دست -->
+          <path d="M-8 -5 Q-9 -13 -8 -21 Q-2 -23 5 -21 Q8 -13 8 -5 Z"
+                fill="url(#gLoveLatex)" opacity="0.92"/>
+          <!-- چهار انگشت جدا و کشیده -->
+          <!-- انگشت کوچک (سمت چپ) -->
+          <path d="M-9.5 -24 Q-10.5 -31 -9 -36 Q-8 -38 -6.8 -36 Q-5.8 -31 -6.2 -24 Z"
+                fill="url(#gLoveBack)" stroke="#64748b" stroke-width="0.8"/>
+          <!-- انگشت حلقه -->
+          <path d="M-5.8 -25 Q-6.5 -34 -4.8 -40 Q-3.6 -42.5 -2.4 -40 Q-1.5 -34 -2.2 -25 Z"
+                fill="url(#gLoveBack)" stroke="#64748b" stroke-width="0.8"/>
+          <!-- انگشت وسط -->
+          <path d="M-1.6 -25 Q-2 -35 -0.2 -42 Q1 -44.5 2.4 -42 Q3.2 -35 2.4 -25 Z"
+                fill="url(#gLoveBack)" stroke="#64748b" stroke-width="0.8"/>
+          <!-- انگشت اشاره -->
+          <path d="M2.8 -25 Q2.6 -33 4.2 -39 Q5.4 -41 6.5 -38.5 Q7 -33 6.4 -24 Z"
+                fill="url(#gLoveBack)" stroke="#64748b" stroke-width="0.8"/>
+          <!-- شست (جدا و کج به سمت داخل) -->
+          <path d="M9 -12 Q14 -15 16.5 -20 Q18 -22 18.8 -19 Q18.2 -14 13.5 -9 Q11 -7.5 9.2 -8 Z"
+                fill="url(#gLoveBack)" stroke="#64748b" stroke-width="0.8"/>
+          <!-- لاستیک نارنجی روی نوک انگشتان -->
+          <path d="M-9.5 -31 Q-8.3 -31.5 -7 -31 Q-6.8 -35 -8.8 -35.5 Z" fill="#f97316" opacity="0.85"/>
+          <path d="M-5.8 -35 Q-3.8 -35.8 -1.8 -35 Q-1.8 -39 -4.8 -39.5 Z" fill="#f97316" opacity="0.85"/>
+          <path d="M-1.6 -37 Q0.5 -37.8 2.4 -37 Q2.2 -41.5 -0.2 -42 Z" fill="#f97316" opacity="0.85"/>
+          <path d="M2.8 -34 Q4.8 -34.6 6.4 -34 Q6.5 -37.5 4.2 -38.5 Z" fill="#f97316" opacity="0.85"/>
+          <path d="M14 -16 Q16 -18.5 18 -20 Q18.4 -17.5 16.5 -14.5 Z" fill="#f97316" opacity="0.85"/>
+          <!-- خطوط برجسته روی پشت دستکش -->
+          <path d="M-4 -6 L-4 -18 M0 -5 L0 -19 M4 -6 L4 -18" stroke="#94a3b8" stroke-width="0.7" opacity="0.6"/>
+        </g>
+      </defs>
+
+      <!-- سایه روی چمن -->
+      <ellipse cx="75" cy="208" rx="48" ry="9" fill="rgba(0,0,0,0.35)"/>
+
+      <!-- پای چپ -->
+      <g>
+        <path d="M56 126 Q44 146 44 168 L58 170 Q59 150 68 130 Z" fill="url(#gkPants)"/>
+        <path d="M44 166 Q41 182 36 194 L50 197 Q55 182 58 167 Z" fill="url(#gkSock)"/>
+        <path d="M44 168 L57 170 L56 175 L42 173 Z" fill="#facc15"/>
+        <path d="M32 193 Q27 197 28 203 L54 203 Q57 198 49 195 L36 192 Z" fill="url(#gkBoot)"/>
+        <path d="M30 202 L53 202 L52 205 L29 205 Z" fill="#f59e0b"/>
+      </g>
+
+      <!-- پای راست -->
+      <g>
+        <path d="M94 126 Q106 146 106 168 L92 170 Q91 150 82 130 Z" fill="url(#gkPants)"/>
+        <path d="M106 166 Q109 182 114 194 L100 197 Q95 182 92 167 Z" fill="url(#gkSock)"/>
+        <path d="M106 168 L93 170 L94 175 L108 173 Z" fill="#facc15"/>
+        <path d="M118 193 Q123 197 122 203 L96 203 Q93 198 101 195 L114 192 Z" fill="url(#gkBoot)"/>
+        <path d="M120 202 L97 202 L98 205 L121 205 Z" fill="#f59e0b"/>
+      </g>
+
+      <!-- شورت/شلوارک -->
+      <path d="M48 116 Q75 110 102 116 L106 144 Q90 150 76 140 Q75 136 74 140 Q60 150 44 144 Z" fill="url(#gkPants)"/>
+      <path d="M48 116 L44 144 L48 145 L52 118 Z" fill="#facc15" opacity="0.88"/>
+      <path d="M102 116 L106 144 L102 145 L98 118 Z" fill="#facc15" opacity="0.88"/>
+
+      <!-- پیراهن -->
+      <path d="M46 72 Q75 64 104 72 L108 98 Q103 114 100 120 Q75 126 50 120 Q47 114 42 98 Z" fill="url(#gkJersey)"/>
+      <!-- یقه -->
+      <path d="M61 69 Q75 78 89 69 L85 65 Q75 72 65 65 Z" fill="#1e293b"/>
+      <!-- نوارهای روی شانه -->
+      <path d="M46 74 L54 72 L55 77 L44 81 Z" fill="#1e293b"/>
+      <path d="M104 74 L96 72 L95 77 L106 81 Z" fill="#1e293b"/>
+      <!-- شماره 1 -->
+      <text x="75" y="103" text-anchor="middle" font-size="20" font-weight="900" fill="#1e293b" opacity="0.88" font-family="Arial, sans-serif">1</text>
+
+      <!-- بازوی چپ (سمت بیننده) -->
+      <g>
+        <path d="M46 76 Q28 86 20 104 Q15 116 12 126 L24 130 Q29 116 34 106 Q41 94 53 85 Z" fill="url(#gkJersey)"/>
+        <!-- ساعد -->
+        <path d="M13 125 Q10 132 8 137 L20 141 Q22 134 24 128 Z" fill="url(#gkSkin)"/>
+        <!-- دستکش چپ با زاویه رو به بیرون/بالا -->
+        <g transform="translate(14, 140) rotate(-24)">
+          <use href="#gkGloveShape"/>
+        </g>
+      </g>
+
+      <!-- بازوی راست (سمت بیننده) -->
+      <g>
+        <path d="M104 76 Q122 86 130 104 Q135 116 138 126 L126 130 Q121 116 116 106 Q109 94 97 85 Z" fill="url(#gkJersey)"/>
+        <path d="M137 125 Q140 132 142 137 L130 141 Q128 134 126 128 Z" fill="url(#gkSkin)"/>
+        <!-- دستکش راست (قرینه) -->
+        <g transform="translate(136, 140) rotate(24) scale(-1, 1)">
+          <use href="#gkGloveShape"/>
+        </g>
+      </g>
+
+      <!-- گردن و سر -->
+      <g>
+        <path d="M67 60 L83 60 L85 72 Q75 76 65 72 Z" fill="url(#gkSkin)"/>
+        <path d="M69 66 Q75 72 81 66 L81 72 Q75 75 69 72 Z" fill="#a8683c" opacity="0.45"/>
+        <!-- گوش‌ها -->
+        <ellipse cx="58" cy="47" rx="4" ry="6.5" fill="url(#gkSkin)" stroke="#bd7d50" stroke-width="0.7"/>
+        <ellipse cx="92" cy="47" rx="4" ry="6.5" fill="url(#gkSkin)" stroke="#bd7d50" stroke-width="0.7"/>
+        <!-- صورت -->
+        <path d="M59 38 Q59 22 75 21 Q91 22 91 38 Q91 56 84 62 Q75 67 66 62 Q59 56 59 38 Z" fill="url(#gkSkin)"/>
+        <!-- مو -->
+        <path d="M57 38 Q55 23 66 18 Q75 14 84 18 Q95 23 93 38 Q90 29 84 27 Q78 25 74 28 Q69 24 63 28 Q59 31 57 38 Z" fill="url(#gkHair)"/>
+        <!-- ابرو و چشم -->
+        <path d="M64 40 Q68 38 72 40" stroke="#2b190d" stroke-width="2" fill="none" stroke-linecap="round"/>
+        <path d="M78 40 Q82 38 86 40" stroke="#2b190d" stroke-width="2" fill="none" stroke-linecap="round"/>
+        <ellipse cx="68" cy="44" rx="3" ry="2.1" fill="#ffffff"/>
+        <circle cx="68.7" cy="44" r="1.4" fill="#1e293b"/>
+        <ellipse cx="82" cy="44" rx="3" ry="2.1" fill="#ffffff"/>
+        <circle cx="81.3" cy="44" r="1.4" fill="#1e293b"/>
+        <!-- بینی و دهان -->
+        <path d="M75 45 L74 51 Q75 53 77 51" stroke="#a8683c" stroke-width="1.2" fill="none" stroke-linecap="round"/>
+        <path d="M70 57 Q75 55.5 80 57" stroke="#7c3f24" stroke-width="1.4" fill="none" stroke-linecap="round"/>
+      </g>
+    </svg>`;
+  }
+
+  // ۴) کلیک روی کارت فوتبال نسخه جدید
+  window.addEventListener('click', function (e) {
+    const card = e.target.closest('.game-card');
+    if (!card || card.dataset.mhaHardFootball !== '2') return;
+
+    e.preventDefault();
+    e.stopPropagation();
+    e.stopImmediatePropagation();
+
+    const overlay = document.getElementById('mhaGameOverlay');
+    const titleEl = document.getElementById('mhaGTitle');
+    const bodyEl = document.getElementById('mhaGBody');
+    if (!overlay || !bodyEl) return;
+
+    overlay.classList.add('show');
+    document.body.style.overflow = 'hidden';
+    titleEl.textContent = 'بازی فوتبال (دروازه بزرگ - دستکش واقعی)';
+
+    bodyEl.innerHTML = `
+      <div class="bf-hard-badge2">🔥 دروازه بزرگ‌تر + دروازه‌بان حرفه‌ای</div>
+      <div style="margin-bottom:6px; font-weight:700;">
+        گل: <span id="bfScore2">0</span> از ۵ | ضربه: <span id="bfShots2">0</span>/۵
+      </div>
+      <div id="bfStage2">
+        <canvas id="bfCanvas2" width="380" height="280"></canvas>
+        <div id="bfKeeperWrap2">${keeperSVG()}</div>
+      </div>
+      <div style="margin-top:8px; font-size:.84rem; opacity:.88;">
+        روی هر نقطه از دروازه بزن تا شوت کنی ⚽
+      </div>
+      <button class="mha-btn" id="bfResetBtn2">شروع دوباره</button>
+    `;
+
+    const canvas = document.getElementById('bfCanvas2');
+    const ctx = canvas.getContext('2d');
+    const keeperWrap = document.getElementById('bfKeeperWrap2');
+    const scoreEl = document.getElementById('bfScore2');
+    const shotsEl = document.getElementById('bfShots2');
+    const resetBtn = document.getElementById('bfResetBtn2');
+
+    const W = 380, H = 280;
+
+    // دروازه بزرگ‌تر شد
+    const goal = { x: 18, y: 28, w: 344, h: 134 };
+
+    let score = 0, shots = 0, finished = false, shotActive = false;
+
+    const ball = {
+      x: W / 2, y: H - 40, r: 11,
+      sx: W / 2, sy: H - 40,
+      tx: W / 2, ty: H - 40,
+      t: 0, flying: false, rot: 0, rebound: false, vx: 0, vy: 0
+    };
+
+    const keeper = {
+      x: W / 2,
+      homeX: W / 2,
+      targetX: W / 2,
+      y: goal.y + goal.h + 2,
+      diving: false, diveT: 0, diveDir: 0, lift: 0
+    };
+
+    const KW_W = 88, KW_H = 138;
+    let netShake = 0, postHit = false, msg = '', msgTimer = 0, raf = null;
+
+    function updateKeeperVisual() {
+      const baseLeft = keeper.x - KW_W / 2;
+      const baseTop = keeper.y - KW_H + 4;
+      const diveProg = keeper.diving ? Math.min(1, keeper.diveT) : 0;
+      const angle = keeper.diveDir * 78 * diveProg;
+      const lift = keeper.lift * Math.sin(diveProg * Math.PI);
+      const scaleX = 1 + Math.sin(diveProg * Math.PI) * 0.1;
+      keeperWrap.style.transform =
+        `translate(${baseLeft.toFixed(1)}px, ${(baseTop - lift).toFixed(1)}px) rotate(${angle.toFixed(1)}deg) scaleX(${scaleX.toFixed(2)})`;
+    }
+
+    function resetGame() {
+      score = 0; shots = 0; finished = false; shotActive = false;
+      ball.x = W / 2; ball.y = H - 40; ball.r = 11;
+      ball.tx = ball.x; ball.ty = ball.y; ball.t = 0; ball.flying = false; ball.rebound = false; ball.rot = 0;
+      keeper.x = keeper.homeX; keeper.targetX = keeper.homeX;
+      keeper.diving = false; keeper.diveT = 0; keeper.diveDir = 0; keeper.lift = 0;
+      netShake = 0; postHit = false; msg = ''; msgTimer = 0;
+      scoreEl.textContent = '0'; shotsEl.textContent = '0';
+      updateKeeperVisual(); drawScene();
+    }
+
+    function drawBall() {
+      ctx.save();
+      ctx.translate(ball.x, ball.y);
+      ctx.rotate(ball.rot);
+      if (!ball.flying) {
+        ctx.fillStyle = 'rgba(0,0,0,0.35)';
+        ctx.beginPath(); ctx.ellipse(0, ball.r * 0.8, ball.r * 0.9, ball.r * 0.38, 0, 0, Math.PI * 2); ctx.fill();
+      }
+      const g = ctx.createRadialGradient(-ball.r * 0.3, -ball.r * 0.35, 1, 0, 0, ball.r);
+      g.addColorStop(0, '#ffffff'); g.addColorStop(0.7, '#f1f5f9'); g.addColorStop(1, '#94a3b8');
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(0, 0, ball.r, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#475569'; ctx.lineWidth = 1; ctx.stroke();
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath(); ctx.arc(0, 0, ball.r * 0.32, 0, Math.PI * 2); ctx.fill();
+      for (let i = 0; i < 5; i++) {
+        const a = (i / 5) * Math.PI * 2 + ball.rot * 0.2;
+        ctx.beginPath(); ctx.arc(Math.cos(a) * ball.r * 0.72, Math.sin(a) * ball.r * 0.72, ball.r * 0.17, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    function drawScene() {
+      const sky = ctx.createLinearGradient(0, 0, 0, H);
+      sky.addColorStop(0, '#07192e'); sky.addColorStop(0.4, '#0f3d2e'); sky.addColorStop(1, '#14532d');
+      ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
+
+      // چمن
+      const stripeW = 44;
+      for (let x = 0; x < W; x += stripeW) {
+        ctx.fillStyle = (Math.floor(x / stripeW) % 2 === 0) ? '#15803d' : '#166534';
+        ctx.fillRect(x, goal.y + goal.h - 2, stripeW, H - (goal.y + goal.h - 2));
+      }
+
+      // محوطه جریمه و نقطه پنالتی
+      ctx.strokeStyle = 'rgba(255,255,255,0.48)';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(goal.x - 14, goal.y - 10, goal.w + 28, goal.h + 34);
+      ctx.beginPath(); ctx.arc(W / 2, H - 40, 3, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(255,255,255,0.75)'; ctx.fill();
+
+      // تور
+      ctx.save();
+      ctx.strokeStyle = 'rgba(255,255,255,0.28)'; ctx.lineWidth = 1;
+      const shakeX = netShake > 0 ? Math.sin(Date.now() / 22) * 3 * netShake : 0;
+      for (let x = goal.x + 14; x < goal.x + goal.w; x += 18) {
+        ctx.beginPath(); ctx.moveTo(x, goal.y); ctx.lineTo(x + shakeX, goal.y + goal.h); ctx.stroke();
+      }
+      for (let y = goal.y + 14; y < goal.y + goal.h; y += 18) {
+        ctx.beginPath(); ctx.moveTo(goal.x, y); ctx.lineTo(goal.x + goal.w, y + shakeX * 0.5); ctx.stroke();
+      }
+      ctx.restore();
+
+      // تیرک دروازه بزرگ
+      ctx.save();
+      ctx.strokeStyle = postHit ? '#fde047' : '#f8fafc';
+      ctx.lineWidth = 7; ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(goal.x, goal.y + goal.h);
+      ctx.lineTo(goal.x, goal.y);
+      ctx.lineTo(goal.x + goal.w, goal.y);
+      ctx.lineTo(goal.x + goal.w, goal.y + goal.h);
+      ctx.stroke();
+      ctx.restore();
+
+      drawBall();
+
+      if (msg) {
+        ctx.save();
+        ctx.font = '900 25px Tahoma, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.strokeStyle = 'rgba(0,0,0,0.78)'; ctx.lineWidth = 5;
+        ctx.fillStyle = msg.includes('گل') ? '#fde047' : (msg.includes('تیرک') ? '#fb923c' : '#fca5a5');
+        ctx.strokeText(msg, W / 2, 94);
+        ctx.fillText(msg, W / 2, 94);
+        ctx.restore();
+      }
+    }
+
+    function shoot(clickX, clickY) {
+      if (shotActive || finished) return;
+
+      const tx = Math.max(goal.x + 6, Math.min(goal.x + goal.w - 6, clickX));
+      const ty = Math.max(goal.y + 6, Math.min(goal.y + goal.h - 4, clickY));
+
+      shots++;
+      shotsEl.textContent = shots;
+      shotActive = true;
+      msg = ''; msgTimer = 0; postHit = false;
+
+      ball.sx = ball.x; ball.sy = ball.y;
+      ball.tx = tx; ball.ty = ty;
+      ball.t = 0; ball.flying = true; ball.rebound = false;
+      sKick();
+
+      // سختی دو برابر + دروازه بزرگ‌تر
+      const distFromCenter = Math.abs(tx - W / 2);
+      const isCornerShot = distFromCenter > 105 || ty < goal.y + 30;
+
+      // با دروازه بزرگ‌تر کمی متعادل‌تر (سختی بالا)
+      const saveRoll = Math.random();
+      const saveThreshold = isCornerShot ? 0.78 : 0.90;
+
+      let targetKeeperX;
+      if (saveRoll < saveThreshold) {
+        const tinyError = (Math.random() - 0.5) * 30;
+        targetKeeperX = tx + tinyError;
+      } else {
+        const wrongSide = tx >= W / 2 ? -1 : 1;
+        targetKeeperX = W / 2 + wrongSide * (24 + Math.random() * 26);
+      }
+
+      targetKeeperX = Math.max(goal.x + 18, Math.min(goal.x + goal.w - 18, targetKeeperX));
+      keeper.targetX = targetKeeperX;
+      keeper.diving = true;
+      keeper.diveT = 0;
+      keeper.diveDir = targetKeeperX >= keeper.x ? 1 : -1;
+      keeper.lift = ty < goal.y + 62 ? 20 : 8;
+    }
+
+    function finishShot(outcome) {
+      shotActive = false; ball.flying = false;
+
+      if (outcome === 'goal') {
+        score++; scoreEl.textContent = score;
+        msg = '⚽ گل شد!';
+        netShake = 1;
+        ball.rebound = true;
+        ball.vx = (ball.tx - W / 2) * 0.04 + (Math.random() - 0.5) * 2;
+        ball.vy = 3.5;
+        sGoal();
+      } else if (outcome === 'post') {
+        msg = '💥 خورد به تیرک!';
+        postHit = true;
+        ball.rebound = true;
+        ball.vx = ball.tx < W / 2 ? 4.2 : -4.2;
+        ball.vy = -2.2;
+        sPost();
+      } else {
+        msg = '🧤 سیو شد!';
+        ball.rebound = true;
+        const dir = ball.tx > keeper.x ? 1 : -1;
+        ball.vx = dir * (3.8 + Math.random() * 1.8);
+        ball.vy = -3.2;
+        sSave();
+      }
+      msgTimer = 52;
+
+      if (shots >= 5) {
+        finished = true;
+        setTimeout(function () {
+          msg = `پایان! از ۵ ضربه ${score} گل زدی`;
+          msgTimer = 999999;
+          drawScene();
+        }, 900);
+      }
+    }
+
+    let lastTs = 0;
+    function loop(ts) {
+      raf = requestAnimationFrame(loop);
+      if (!lastTs) lastTs = ts;
+      const dt = Math.min(2.2, (ts - lastTs) / 16.67);
+      lastTs = ts;
+
+      if (keeper.diving) {
+        keeper.diveT += 0.10 * dt;
+        keeper.x += (keeper.targetX - keeper.x) * 0.38 * dt;
+        if (keeper.diveT >= 1.25) keeper.diving = false;
+      }
+
+      if (ball.flying) {
+        ball.t += 0.072 * dt;
+        if (ball.t >= 1) {
+          const tx = ball.tx, ty = ball.ty;
+
+          const hitLeftPost = Math.abs(tx - goal.x) < 8 && ty > goal.y;
+          const hitRightPost = Math.abs(tx - (goal.x + goal.w)) < 8 && ty > goal.y;
+          const hitCrossbar = Math.abs(ty - goal.y) < 8 && tx >= goal.x && tx <= goal.x + goal.w;
+
+          const keeperHandX = keeper.x;
+          const keeperHandY = keeper.y - 84 - (keeper.lift * 0.6);
+          const distKeeper = Math.hypot(tx - keeperHandX, (ty - keeperHandY) * 0.78);
+
+          const insideGoal = tx > goal.x + 7 && tx < goal.x + goal.w - 7 && ty > goal.y + 7 && ty < goal.y + goal.h - 2;
+          const saved = distKeeper < 44 && ty > goal.y + 14;
+
+          if (hitLeftPost || hitRightPost || hitCrossbar) finishShot('post');
+          else if (insideGoal && !saved) finishShot('goal');
+          else finishShot('save');
+        } else {
+          const t = ball.t;
+          const arc = -Math.sin(t * Math.PI) * 28;
+          ball.x = ball.sx + (ball.tx - ball.sx) * t;
+          ball.y = ball.sy + (ball.ty - ball.sy) * t + arc;
+          ball.rot += 0.42 * dt;
+          ball.r = 11 * (1 - t * 0.34);
+        }
+      } else if (ball.rebound) {
+        ball.x += ball.vx * dt; ball.y += ball.vy * dt; ball.vy += 0.18 * dt;
+        ball.rot += ball.vx * 0.04 * dt;
+        if (ball.y > H + 30 || ball.x < -30 || ball.x > W + 30) {
+          ball.rebound = false; ball.x = W / 2; ball.y = H - 40; ball.r = 11;
+        }
+      } else if (shots < 5) {
+        keeper.x += (keeper.homeX - keeper.x) * 0.14 * dt;
+        keeper.diving = false; keeper.diveT = 0;
+      }
+
+      if (netShake > 0) netShake = Math.max(0, netShake - 0.04 * dt);
+      if (msgTimer > 0 && msgTimer < 9999) {
+        msgTimer -= dt; if (msgTimer <= 0) msg = '';
+      }
+
+      updateKeeperVisual();
+      drawScene();
+    }
+
+    canvas.addEventListener('pointerdown', function (e) {
+      const rect = canvas.getBoundingClientRect();
+      const x = (e.clientX - rect.left) * (W / rect.width);
+      const y = (e.clientY - rect.top) * (H / rect.height);
+      shoot(x, y);
+    });
+
+    resetBtn.addEventListener('click', resetGame);
+
+    window.activeGameCleanup = function () {
+      if (raf) cancelAnimationFrame(raf);
+      raf = null;
+    };
+
+    resetGame();
+    raf = requestAnimationFrame(loop);
+  }, true);
+})();
+                                              </script>/body>
 </html>
