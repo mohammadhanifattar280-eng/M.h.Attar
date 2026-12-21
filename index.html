@@ -4693,5 +4693,182 @@ d.innerHTML=defs+`<div class="yz-row"><div class="yz-it yz-back">${whole}</div><
   }
   setTimeout(initWater, 600);
 })();
+</script><style id="nightTranslucentCloudsStyle">
+  /* غیرفعال کردن کامل آب و حباب‌های قبلی */
+  #clearWaterLayer,
+  .poem-water-layer {
+    display: none !important;
+  }
+
+  /* لایه ابرهای شفاف در کل صفحه */
+  #nightCloudsMain,
+  #poemViewer .poem-cloud-layer {
+    display: none;
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+    z-index: 1;
+  }
+  #poemViewer .poem-cloud-layer {
+    position: fixed;
+  }
+  body[data-theme="dark"] #nightCloudsMain,
+  body[data-theme="dark"] #poemViewer .poem-cloud-layer {
+    display: block;
+  }
+
+  .translucent-cloud {
+    position: absolute;
+    width: var(--w, 260px);
+    height: var(--h, 110px);
+    opacity: var(--op, 0.2);
+    filter: blur(var(--blur, 8px));
+    animation: cloudDrift var(--dur, 70s) ease-in-out infinite alternate;
+    animation-delay: var(--delay, 0s);
+    will-change: transform;
+  }
+  .translucent-cloud svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+    overflow: visible;
+  }
+  @keyframes cloudDrift {
+    0% { transform: translate3d(-4vw, 0, 0) scale(0.98); }
+    100% { transform: translate3d(6vw, -1.2vh, 0) scale(1.05); }
+  }
+</style>
+
+<script id="nightTranslucentCloudsScript">
+(function () {
+  // حذف آب و حباب‌های قبلی
+  const oldWater = document.getElementById('clearWaterLayer');
+  if (oldWater) oldWater.remove();
+  document.querySelectorAll('.poem-water-layer').forEach(el => el.remove());
+
+  const cloudSVG = `
+  <svg viewBox="0 0 300 130" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <linearGradient id="clGrad" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="#ffffff" stop-opacity="0.65"/>
+        <stop offset="45%" stop-color="#dff4ff" stop-opacity="0.42"/>
+        <stop offset="100%" stop-color="#b9e4ff" stop-opacity="0.16"/>
+      </linearGradient>
+      <radialGradient id="clPuff" cx="50%" cy="60%" r="60%">
+        <stop offset="0%" stop-color="#ffffff" stop-opacity="0.75"/>
+        <stop offset="70%" stop-color="#dff4ff" stop-opacity="0.28"/>
+        <stop offset="100%" stop-color="#b9e4ff" stop-opacity="0"/>
+      </radialGradient>
+    </defs>
+    <ellipse cx="150" cy="86" rx="130" ry="34" fill="url(#clGrad)"/>
+    <circle cx="85" cy="78" r="38" fill="url(#clPuff)"/>
+    <circle cx="145" cy="60" r="46" fill="url(#clPuff)"/>
+    <circle cx="210" cy="76" r="40" fill="url(#clPuff)"/>
+    <circle cx="255" cy="88" r="26" fill="url(#clPuff)"/>
+    <circle cx="45" cy="90" r="24" fill="url(#clPuff)"/>
+  </svg>`;
+
+  function createCloud(w, h, op, blur, dur, delay) {
+    const el = document.createElement('div');
+    el.className = 'translucent-cloud';
+    el.style.setProperty('--w', w + 'px');
+    el.style.setProperty('--h', h + 'px');
+    el.style.setProperty('--op', op.toFixed(2));
+    el.style.setProperty('--blur', blur + 'px');
+    el.style.setProperty('--dur', dur.toFixed(1) + 's');
+    el.style.setProperty('--delay', delay.toFixed(1) + 's');
+    el.innerHTML = cloudSVG;
+    return el;
+  }
+
+  function buildClouds(container, W, H, count, fixedMode) {
+    if (!container) return;
+    container.innerHTML = '';
+    container.style.height = fixedMode ? '100%' : H + 'px';
+
+    for (let i = 0; i < count; i++) {
+      // اندازه ابرها متفاوت: بعضی کوچک و بعضی بزرگ و کشیده
+      const w = 150 + Math.random() * 280;
+      const h = w * (0.38 + Math.random() * 0.16);
+      const op = 0.10 + Math.random() * 0.16; // شفاف و ملایم
+      const blur = 5 + Math.random() * 9;
+      const dur = 55 + Math.random() * 75;
+      const delay = -(Math.random() * 40);
+
+      const c = createCloud(w, h, op, blur, dur, delay);
+
+      const left = fixedMode
+        ? (-25 + Math.random() * 105)
+        : (-20 + Math.random() * 110);
+      const top = fixedMode
+        ? (Math.random() * 88)
+        : (Math.random() * (H - h - 20));
+
+      c.style.left = left.toFixed(1) + '%';
+      c.style.top = (fixedMode ? top.toFixed(1) + '%' : top.toFixed(0) + 'px');
+      container.appendChild(c);
+    }
+  }
+
+  function initClouds() {
+    const W = Math.max(document.documentElement.clientWidth, window.innerWidth);
+    const H = Math.max(
+      document.documentElement.scrollHeight,
+      document.body.scrollHeight,
+      window.innerHeight * 2
+    );
+
+    // ۱) ابرهای کل صفحه
+    let mainLayer = document.getElementById('nightCloudsMain');
+    if (!mainLayer) {
+      mainLayer = document.createElement('div');
+      mainLayer.id = 'nightCloudsMain';
+      mainLayer.setAttribute('aria-hidden', 'true');
+      document.body.insertBefore(mainLayer, document.body.firstChild);
+    }
+    const mainCount = W < 600 ? 14 : 22;
+    buildClouds(mainLayer, W, H, mainCount, false);
+
+    // ۲) ابرهای داخل صفحه اشعار
+    const viewer = document.getElementById('poemViewer');
+    if (viewer) {
+      let poemLayer = viewer.querySelector('.poem-cloud-layer');
+      if (!poemLayer) {
+        poemLayer = document.createElement('div');
+        poemLayer.className = 'poem-cloud-layer';
+        poemLayer.setAttribute('aria-hidden', 'true');
+        viewer.insertBefore(poemLayer, viewer.firstChild);
+      }
+      const poemCount = W < 600 ? 9 : 14;
+      buildClouds(poemLayer, W, window.innerHeight, poemCount, true);
+    }
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initClouds);
+  } else {
+    initClouds();
+  }
+
+  setTimeout(initClouds, 800);
+  setTimeout(initClouds, 2800);
+
+  let rz;
+  window.addEventListener('resize', function () {
+    clearTimeout(rz);
+    rz = setTimeout(initClouds, 400);
+  });
+
+  const viewer = document.getElementById('poemViewer');
+  if (viewer) {
+    const obs = new MutationObserver(function () {
+      if (getComputedStyle(viewer).display !== 'none') {
+        setTimeout(initClouds, 80);
+      }
+    });
+    obs.observe(viewer, { attributes: true, attributeFilter: ['style', 'class'] });
+  }
+})();
 </script>/body>
 </html>
