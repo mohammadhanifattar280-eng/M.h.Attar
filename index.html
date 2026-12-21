@@ -4500,5 +4500,198 @@ d.innerHTML=defs+`<div class="yz-row"><div class="yz-it yz-back">${whole}</div><
     obsV.observe(viewer, { attributes: true, attributeFilter: ['style', 'class'] });
   }
 })();
-      </script>/body>
+      </script><style id="darkClearWaterStyle">
+  #clearWaterLayer {
+    display: none;
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+    z-index: 1;
+  }
+  body[data-theme="dark"] #clearWaterLayer {
+    display: block;
+  }
+
+  /* لایه انعکاس نور آب در کل صفحه */
+  .cw-caustics {
+    position: absolute;
+    inset: -25%;
+    background:
+      radial-gradient(ellipse 24% 15% at 18% 28%, rgba(195, 246, 255, 0.16), transparent 70%),
+      radial-gradient(ellipse 20% 13% at 76% 22%, rgba(225, 252, 255, 0.14), transparent 70%),
+      radial-gradient(ellipse 28% 16% at 55% 68%, rgba(155, 235, 255, 0.12), transparent 70%),
+      radial-gradient(ellipse 18% 11% at 34% 82%, rgba(255, 255, 255, 0.10), transparent 70%),
+      radial-gradient(ellipse 22% 13% at 86% 64%, rgba(140, 228, 255, 0.11), transparent 70%);
+    filter: blur(10px);
+    animation: cwCausticDrift 18s ease-in-out infinite alternate;
+    opacity: 0.9;
+  }
+  .cw-caustics.second {
+    inset: -35%;
+    background:
+      radial-gradient(ellipse 18% 12% at 30% 45%, rgba(255, 255, 255, 0.09), transparent 70%),
+      radial-gradient(ellipse 22% 14% at 70% 35%, rgba(180, 242, 255, 0.11), transparent 70%),
+      radial-gradient(ellipse 20% 15% at 45% 85%, rgba(150, 232, 255, 0.09), transparent 70%);
+    animation-duration: 26s;
+    animation-direction: alternate-reverse;
+    opacity: 0.75;
+  }
+  @keyframes cwCausticDrift {
+    0% { transform: translate3d(-2%, -1%, 0) scale(1); }
+    50% { transform: translate3d(2%, 1.5%, 0) scale(1.04); }
+    100% { transform: translate3d(-1%, 2%, 0) scale(0.98); }
+  }
+
+  /* حباب‌ها و قطرات شفاف */
+  .cw-bubble {
+    position: absolute;
+    border-radius: 50%;
+    background: radial-gradient(circle at 32% 28%,
+      rgba(255, 255, 255, 0.78) 0%,
+      rgba(215, 248, 255, 0.24) 28%,
+      rgba(145, 228, 255, 0.08) 62%,
+      rgba(255, 255, 255, 0.26) 100%);
+    border: 1px solid rgba(228, 251, 255, 0.4);
+    box-shadow: inset 0 0 8px rgba(255, 255, 255, 0.28),
+                0 0 10px rgba(175, 240, 255, 0.16);
+    animation: cwBubbleRise var(--dur, 14s) linear infinite;
+    animation-delay: var(--delay, 0s);
+    opacity: 0;
+  }
+  @keyframes cwBubbleRise {
+    0% { transform: translate3d(0, 8vh, 0) scale(0.85); opacity: 0; }
+    15% { opacity: 0.75; }
+    85% { opacity: 0.65; }
+    100% { transform: translate3d(var(--sway, 16px), -108vh, 0) scale(1.08); opacity: 0; }
+  }
+
+  /* موج‌های آب شفاف پایین صفحه */
+  .cw-waves-wrap {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 110px;
+    overflow: hidden;
+    pointer-events: none;
+  }
+  .cw-wave-svg {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 220%;
+    height: 100%;
+    display: block;
+  }
+  .cw-wave-1 { animation: cwWaveMove 14s linear infinite; opacity: 0.65; }
+  .cw-wave-2 { animation: cwWaveMove 21s linear infinite reverse; opacity: 0.5; bottom: -8px; }
+  .cw-wave-3 { animation: cwWaveMove 28s linear infinite; opacity: 0.4; bottom: -16px; }
+  @keyframes cwWaveMove {
+    0% { transform: translateX(0); }
+    100% { transform: translateX(-45%); }
+  }
+
+  /* حباب‌ها و آب داخل صفحه شعر در حالت شب */
+  #poemViewer .poem-water-layer {
+    display: none;
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+    z-index: 1;
+  }
+  body[data-theme="dark"] #poemViewer .poem-water-layer {
+    display: block;
+  }
+  #poemViewer .viewer-top,
+  #poemViewer .viewer-body {
+    z-index: 3 !important;
+  }
+</style>
+
+<script id="darkClearWaterScript">
+(function () {
+  function buildWaterLayer(container, isPoem) {
+    if (!container || container.dataset.waterBuilt === '1') return;
+    container.dataset.waterBuilt = '1';
+    container.innerHTML = '';
+
+    // انعکاس نور آب
+    const c1 = document.createElement('div');
+    c1.className = 'cw-caustics';
+    const c2 = document.createElement('div');
+    c2.className = 'cw-caustics second';
+    container.appendChild(c1);
+    container.appendChild(c2);
+
+    // حباب‌های شفاف
+    const bubbleCount = isPoem ? 12 : 18;
+    for (let i = 0; i < bubbleCount; i++) {
+      const b = document.createElement('span');
+      b.className = 'cw-bubble';
+      const size = 6 + Math.random() * 18;
+      b.style.width = size.toFixed(1) + 'px';
+      b.style.height = size.toFixed(1) + 'px';
+      b.style.left = (Math.random() * 96 + 2).toFixed(2) + '%';
+      b.style.bottom = (-10 - Math.random() * 20) + 'px';
+      b.style.setProperty('--dur', (11 + Math.random() * 12).toFixed(1) + 's');
+      b.style.setProperty('--delay', (Math.random() * 10).toFixed(1) + 's');
+      b.style.setProperty('--sway', ((Math.random() - 0.5) * 44).toFixed(0) + 'px');
+      container.appendChild(b);
+    }
+
+    // موج‌های پایین
+    const wavesWrap = document.createElement('div');
+    wavesWrap.className = 'cw-waves-wrap';
+
+    const wavePath1 = 'M0,60 C180,95 360,20 540,55 C720,90 900,25 1080,58 C1260,90 1440,30 1620,60 L1620,120 L0,120 Z';
+    const wavePath2 = 'M0,72 C220,40 440,98 660,65 C880,32 1100,95 1320,62 C1440,45 1530,55 1620,72 L1620,120 L0,120 Z';
+    const wavePath3 = 'M0,84 C260,105 520,62 780,85 C1040,108 1300,66 1620,86 L1620,120 L0,120 Z';
+
+    wavesWrap.innerHTML = `
+      <svg class="cw-wave-svg cw-wave-1" viewBox="0 0 1620 120" preserveAspectRatio="none">
+        <path d="${wavePath1}" fill="rgba(195, 245, 255, 0.13)" stroke="rgba(240, 253, 255, 0.35)" stroke-width="1.5"/>
+      </svg>
+      <svg class="cw-wave-svg cw-wave-2" viewBox="0 0 1620 120" preserveAspectRatio="none">
+        <path d="${wavePath2}" fill="rgba(150, 232, 255, 0.11)" stroke="rgba(220, 250, 255, 0.28)" stroke-width="1.2"/>
+      </svg>
+      <svg class="cw-wave-svg cw-wave-3" viewBox="0 0 1620 120" preserveAspectRatio="none">
+        <path d="${wavePath3}" fill="rgba(255, 255, 255, 0.07)" stroke="rgba(255, 255, 255, 0.22)" stroke-width="1"/>
+      </svg>
+    `;
+    container.appendChild(wavesWrap);
+  }
+
+  function initWater() {
+    let layer = document.getElementById('clearWaterLayer');
+    if (!layer) {
+      layer = document.createElement('div');
+      layer.id = 'clearWaterLayer';
+      layer.setAttribute('aria-hidden', 'true');
+      document.body.appendChild(layer);
+    }
+    buildWaterLayer(layer, false);
+
+    const viewer = document.getElementById('poemViewer');
+    if (viewer) {
+      let pLayer = viewer.querySelector('.poem-water-layer');
+      if (!pLayer) {
+        pLayer = document.createElement('div');
+        pLayer.className = 'poem-water-layer';
+        pLayer.setAttribute('aria-hidden', 'true');
+        viewer.insertBefore(pLayer, viewer.firstChild);
+      }
+      buildWaterLayer(pLayer, true);
+    }
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initWater);
+  } else {
+    initWater();
+  }
+  setTimeout(initWater, 600);
+})();
+</script>/body>
 </html>
