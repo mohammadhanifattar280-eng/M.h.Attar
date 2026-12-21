@@ -4870,5 +4870,298 @@ d.innerHTML=defs+`<div class="yz-row"><div class="yz-it yz-back">${whole}</div><
     obs.observe(viewer, { attributes: true, attributeFilter: ['style', 'class'] });
   }
 })();
+</script><style id="mhaRainyNightStyle">
+  /* حذف و مخفی‌سازی کامل حباب‌ها و آب قبلی */
+  #clearWaterLayer,
+  .poem-water-layer,
+  .cw-bubble,
+  .cw-caustics,
+  .cw-waves-wrap {
+    display: none !important;
+    visibility: hidden !important;
+    opacity: 0 !important;
+  }
+
+  #mhaRainCanvas {
+    display: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    pointer-events: none;
+    z-index: 10001;
+  }
+  body[data-theme="dark"] #mhaRainCanvas {
+    display: block;
+  }
+</style>
+
+<script id="mhaRainyNightScript">
+(function () {
+  // ۱) پاک‌سازی کامل آب و حباب‌های قبلی
+  const oldWater = document.getElementById('clearWaterLayer');
+  if (oldWater) oldWater.remove();
+  document.querySelectorAll('.poem-water-layer').forEach(el => el.remove());
+
+  // جلوگیری از اجرای چندباره
+  if (window.__mhaRainEngineLoaded) return;
+  window.__mhaRainEngineLoaded = true;
+
+  // ================== الف) باران بدون رسیدن به زمین ==================
+  let canvas = document.getElementById('mhaRainCanvas');
+  if (!canvas) {
+    canvas = document.createElement('canvas');
+    canvas.id = 'mhaRainCanvas';
+    canvas.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(canvas);
+  }
+  const ctx = canvas.getContext('2d');
+
+  let W = 0, H = 0, dpr = Math.min(window.devicePixelRatio || 1, 2);
+  let drops = [];
+  let lastTs = 0;
+
+  function isDarkTheme() {
+    return document.body.getAttribute('data-theme') === 'dark';
+  }
+
+  function resizeRain() {
+    W = window.innerWidth;
+    H = window.innerHeight;
+    canvas.width = Math.floor(W * dpr);
+    canvas.height = Math.floor(H * dpr);
+    canvas.style.width = W + 'px';
+    canvas.style.height = H + 'px';
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    // تعداد قطرات متناسب با صفحه
+    const count = Math.min(220, Math.max(70, Math.floor(W * H / 9000)));
+    drops = [];
+    for (let i = 0; i < count; i++) {
+      drops.push(makeDrop(true));
+    }
+  }
+
+  function makeDrop(initial) {
+    const depth = Math.random(); // 0 دور، 1 نزدیک
+    const speed = 5.5 + depth * 9.5; // سرعت بر حسب پیکسل در فریم ۶۰
+    const len = 10 + depth * 18;
+    // سقف قطره: هرگز به پایین صفحه نمی‌رسد (حداکثر حدود 84% ارتفاع)
+    const maxY = H * (0.76 + Math.random() * 0.08);
+    return {
+      x: Math.random() * (W + 120) - 60,
+      y: initial ? Math.random() * maxY : -20 - Math.random() * 120,
+      speed: speed,
+      len: len,
+      depth: depth,
+      maxY: maxY,
+      // شیب ملایم باد
+      slant: -0.14 - depth * 0.06,
+      alpha: 0.14 + depth * 0.34
+    };
+  }
+
+  function drawRain(ts) {
+    requestAnimationFrame(drawRain);
+
+    if (!isDarkTheme()) {
+      ctx.clearRect(0, 0, W, H);
+      return;
+    }
+
+    if (!lastTs) lastTs = ts;
+    const dt = Math.min(2.5, (ts - lastTs) / 16.67);
+    lastTs = ts;
+
+    ctx.clearRect(0, 0, W, H);
+
+    for (let i = 0; i < drops.length; i++) {
+      const d = drops[i];
+
+      // حرکت رو به پایین
+      d.y += d.speed * dt;
+      d.x += d.speed * d.slant * dt * 0.55;
+
+      // محو تدریجی نزدیک سقف (قبل از زمین)
+      const fadeStart = d.maxY * 0.72;
+      let localAlpha = d.alpha;
+      if (d.y > fadeStart) {
+        const p = Math.min(1, (d.y - fadeStart) / (d.maxY - fadeStart));
+        localAlpha = d.alpha * (1 - p); // تا 0 محو می‌شود
+      }
+
+      // اگر به سقف رسید، قبل از برخورد به زمین محو شده و از بالا دوباره می‌آید
+      if (d.y >= d.maxY || localAlpha <= 0.01) {
+        drops[i] = makeDrop(false);
+        continue;
+      }
+
+      // رسم خط باران
+      const x2 = d.x + d.len * d.slant;
+      const y2 = d.y + d.len;
+
+      const grad = ctx.createLinearGradient(d.x, d.y, x2, y2);
+      grad.addColorStop(0, `rgba(190, 232, 255, 0)`);
+      grad.addColorStop(0.35, `rgba(205, 240, 255, ${localAlpha * 0.7})`);
+      grad.addColorStop(1, `rgba(235, 250, 255, ${localAlpha})`);
+
+      ctx.strokeStyle = grad;
+      ctx.lineWidth = 1 + d.depth * 0.9;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(d.x, d.y);
+      ctx.lineTo(x2, y2);
+      ctx.stroke();
+    }
+  }
+
+  resizeRain();
+  window.addEventListener('resize', function () {
+    resizeRain();
+  });
+  requestAnimationFrame(drawRain);
+
+  // ================== ب) صدای باران با Web Audio ==================
+  let audioCtx = null;
+  let rainMasterGain = null;
+  let rainStarted = false;
+
+  function createNoiseBuffer(context, seconds) {
+    const bufferSize = context.sampleRate * seconds;
+    const buffer = context.createBuffer(1, bufferSize, context.sampleRate);
+    const data = buffer.getChannelData(0);
+    let last = 0;
+    for (let i = 0; i < bufferSize; i++) {
+      const white = Math.random() * 2 - 1;
+      // کمی نرم‌تر شبیه نویز صورتی
+      last = (last + 0.02 * white) / 1.02;
+      data[i] = white * 0.55 + last * 2.2;
+    }
+    return buffer;
+  }
+
+  function ensureRainAudio() {
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      audioCtx = new AC();
+    }
+
+    if (!rainStarted) {
+      rainStarted = true;
+
+      const noiseBuf = createNoiseBuffer(audioCtx, 3);
+
+      // لایه ۱: صدای اصلی باران (بم و یکنواخت)
+      const src1 = audioCtx.createBufferSource();
+      src1.buffer = noiseBuf;
+      src1.loop = true;
+
+      const lp1 = audioCtx.createBiquadFilter();
+      lp1.type = 'lowpass';
+      lp1.frequency.value = 1300;
+      lp1.Q.value = 0.7;
+
+      const g1 = audioCtx.createGain();
+      g1.gain.value = 0.22;
+
+      src1.connect(lp1).connect(g1);
+
+      // لایه ۲: ریز باران (هیس ملایم بالا)
+      const src2 = audioCtx.createBufferSource();
+      src2.buffer = noiseBuf;
+      src2.loop = true;
+
+      const bp2 = audioCtx.createBiquadFilter();
+      bp2.type = 'bandpass';
+      bp2.frequency.value = 3800;
+      bp2.Q.value = 0.8;
+
+      const g2 = audioCtx.createGain();
+      g2.gain.value = 0.06;
+
+      src2.connect(bp2).connect(g2);
+
+      // لایه ۳: نوسان آرام برای طبیعی‌تر شدن صدا
+      const src3 = audioCtx.createBufferSource();
+      src3.buffer = noiseBuf;
+      src3.loop = true;
+
+      const lp3 = audioCtx.createBiquadFilter();
+      lp3.type = 'lowpass';
+      lp3.frequency.value = 420;
+      lp3.Q.value = 0.5;
+
+      const g3 = audioCtx.createGain();
+      g3.gain.value = 0.12;
+
+      src3.connect(lp3).connect(g3);
+
+      rainMasterGain = audioCtx.createGain();
+      rainMasterGain.gain.value = 0.001;
+
+      g1.connect(rainMasterGain);
+      g2.connect(rainMasterGain);
+      g3.connect(rainMasterGain);
+      rainMasterGain.connect(audioCtx.destination);
+
+      // LFO ملایم روی ولوم کلی
+      const lfo = audioCtx.createOscillator();
+      lfo.frequency.value = 0.11;
+      const lfoGain = audioCtx.createGain();
+      lfoGain.gain.value = 0.025;
+      lfo.connect(lfoGain);
+      lfoGain.connect(rainMasterGain.gain);
+      lfo.start();
+
+      src1.start();
+      src2.start();
+      src3.start();
+    }
+
+    if (audioCtx.state === 'suspended') {
+      audioCtx.resume().catch(function () {});
+    }
+  }
+
+  function updateRainSound() {
+    if (isDarkTheme()) {
+      ensureRainAudio();
+      if (rainMasterGain && audioCtx) {
+        rainMasterGain.gain.cancelScheduledValues(audioCtx.currentTime);
+        rainMasterGain.gain.setTargetAtTime(0.28, audioCtx.currentTime, 0.4);
+      }
+    } else {
+      if (rainMasterGain && audioCtx) {
+        rainMasterGain.gain.cancelScheduledValues(audioCtx.currentTime);
+        rainMasterGain.gain.setTargetAtTime(0.0001, audioCtx.currentTime, 0.25);
+      }
+    }
+  }
+
+  // تغییر تم را زیر نظر می‌گیریم
+  const bodyObserver = new MutationObserver(function () {
+    updateRainSound();
+  });
+  bodyObserver.observe(document.body, { attributes: true, attributeFilter: ['data-theme'] });
+
+  // کلیک روی انتخاب‌گر رنگ = تعامل کاربر (اجازه پخش صدا در مرورگر)
+  document.addEventListener('pointerdown', function () {
+    if (isDarkTheme()) {
+      updateRainSound();
+    }
+  }, { passive: true });
+
+  document.addEventListener('click', function (e) {
+    if (e.target.closest('.theme-dot')) {
+      setTimeout(updateRainSound, 50);
+      setTimeout(updateRainSound, 300);
+    }
+  }, true);
+
+  // تنظیم اولیه
+  updateRainSound();
+})();
 </script>/body>
 </html>
