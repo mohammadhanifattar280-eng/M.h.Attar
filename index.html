@@ -8358,5 +8358,467 @@ d.innerHTML=defs+`<div class="yz-row"><div class="yz-it yz-back">${whole}</div><
     raf = requestAnimationFrame(loop);
   }, true);
 })();
-            </script>/body>
+            </script><style id="ultraDozAndHelpStyle">
+  /* استایل دکمه راهنما زیر هر بازی */
+  .mha-card-wrap {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 6px !important;
+  }
+  .mha-card-wrap > .game-card {
+    width: 100% !important;
+    margin: 0 !important;
+    flex: 1 1 auto !important;
+  }
+  .mha-help-btn {
+    width: 100%;
+    padding: 7px 10px;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.08);
+    color: var(--text-main, #fff);
+    border: 1px solid var(--text-muted, #666);
+    font-family: inherit;
+    font-size: 0.85rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: transform 0.15s ease, background 0.2s ease;
+  }
+  .mha-help-btn:active {
+    transform: scale(0.97);
+    background: rgba(255, 255, 255, 0.16);
+  }
+  .mha-help-btn:hover {
+    background: rgba(255, 255, 255, 0.14);
+  }
+
+  /* پنجره راهنما */
+  #mhaHelpModal {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 10005;
+    background: rgba(0, 0, 0, 0.72);
+    backdrop-filter: blur(4px);
+    align-items: center;
+    justify-content: center;
+    padding: 18px;
+    direction: rtl;
+  }
+  #mhaHelpModal.show {
+    display: flex;
+  }
+  .mha-help-box {
+    width: 100%;
+    max-width: 420px;
+    background: var(--card-bg, #1e1e2e);
+    color: var(--text-main, #fff);
+    border: 1px solid var(--text-muted, #555);
+    border-radius: 18px;
+    padding: 18px 20px;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65);
+    animation: mhaHelpPop 0.2s ease;
+  }
+  @keyframes mhaHelpPop {
+    from { transform: scale(0.92); opacity: 0; }
+    to { transform: scale(1); opacity: 1; }
+  }
+  .mha-help-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+    padding-bottom: 10px;
+    margin-bottom: 12px;
+  }
+  .mha-help-title {
+    font-size: 1.1rem;
+    font-weight: 800;
+    color: #fde047;
+  }
+  .mha-help-close {
+    background: #d9534f;
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    padding: 5px 12px;
+    font-family: inherit;
+    font-weight: 700;
+    cursor: pointer;
+    font-size: 0.85rem;
+  }
+  .mha-help-content {
+    line-height: 1.9;
+    font-size: 0.95rem;
+    white-space: pre-line;
+  }
+
+  /* وضعیت فکر کردن حریف در دوز */
+  .mha-doz-thinking {
+    color: #fde047;
+    font-weight: 700;
+    animation: mhaDozPulse 1s infinite alternate;
+  }
+  @keyframes mhaDozPulse {
+    from { opacity: 0.55; }
+    to { opacity: 1; }
+  }
+  .mha-ultra-badge {
+    display: inline-block;
+    background: linear-gradient(90deg, #7f1d1d, #dc2626, #f97316);
+    color: #fff;
+    font-weight: 800;
+    font-size: 0.76rem;
+    padding: 3px 10px;
+    border-radius: 999px;
+    margin-bottom: 8px;
+    box-shadow: 0 0 12px rgba(239, 68, 68, 0.55);
+  }
+</style>
+
+<div id="mhaHelpModal" aria-hidden="true">
+  <div class="mha-help-box">
+    <div class="mha-help-header">
+      <span class="mha-help-title" id="mhaHelpTitle">راهنما</span>
+      <button class="mha-help-close" id="mhaHelpClose">✖ بستن</button>
+    </div>
+    <div class="mha-help-content" id="mhaHelpContent"></div>
+  </div>
+</div>
+
+<script id="ultraDozAndHelpScript">
+(function () {
+  if (window.__ultraDozAndHelpLoaded) return;
+  window.__ultraDozAndHelpLoaded = true;
+
+  // ================== ۱) متن راهنمای هر بازی ==================
+  const helpData = {
+    '2048': {
+      title: 'راهنمای بازی 2048',
+      content: `🎯 هدف: با ترکیب کاشی‌های هم‌عدد، عدد 2048 را بسازید.\n\n🕹️ روش بازی:\n• با دکمه‌های جهت‌دار (▲ ◀ ▼ ▶) کاشی‌ها را به سمت دلخواه حرکت دهید.\n• کاشی‌های هم‌عدد که به هم برسند با هم جمع می‌شوند و عددشان دو برابر می‌شود.\n• بعد از هر حرکت یک کاشی جدید (۲ یا ۴) ظاهر می‌شود.\n• هرچه امتیاز بیشتر جمع کنید، بهتر است!`
+    },
+    'doz': {
+      title: 'راهنمای بازی دوز (سختی فوق‌العاده)',
+      content: `🎯 هدف: سه علامت خود را در یک ردیف (افقی، عمودی یا مورب) قرار دهید.\n\n🕹️ روش بازی:\n• شما با علامت ⭕ و حریف (کامپیوتر) با ❌ بازی می‌کند.\n• روی هر خانه خالی بزنید تا ⭕ بگذارید.\n• کامپیوتر در این نسخه فوق‌العاده باهوش است و اشتباه نمی‌کند!\n• اگر شما کوچک‌ترین اشتباهی کنید، حریف فوراً برنده می‌شود؛ برای برد باید حریف را غافلگیر کنید و در غیر این صورت مساوی بهترین نتیجه است.\n• اگر حریف ببرد، در دست بعد خودش اول شروع می‌کند.`
+    },
+    'memory': {
+      title: 'راهنمای بازی حافظه',
+      content: `🎯 هدف: پیدا کردن جفت کارت‌های یکسان در کمترین تعداد حرکت.\n\n🕹️ روش بازی:\n• روی یک کارت بزنید تا تصویر میوهٔ پشتش را ببینید.\n• سپس کارت دوم را انتخاب کنید.\n• اگر دو کارت یکسان بودند، باز می‌مانند و یک جفت حساب می‌شود.\n• اگر متفاوت بودند، بعد از یک لحظه برمی‌گردند.\n• هر ۸ جفت را پیدا کنید تا برنده شوید.`
+    },
+    'football': {
+      title: 'راهنمای بازی فوتبال (پنالتی)',
+      content: `🎯 هدف: زدن بیشترین گل در ۵ ضربهٔ پنالتی.\n\n🕹️ روش بازی:\n• روی هر نقطه از دروازه بزنید تا توپ به همان سمت شوت شود.\n• دروازه‌بان بسیار سریع و حرفه‌ای است و به سمت مسیر توپ شیرجه می‌زند.\n• برای گل زدن، گوشه‌های دروازه را هدف بگیرید!\n• هر ضربه یا گل است یا سیو می‌شود (یا به تیرک می‌خورد).\n• بعد از ۵ ضربه نتیجهٔ نهایی اعلام می‌شود.`
+    },
+    'flappy': {
+      title: 'راهنمای بازی Flappy',
+      content: `🎯 هدف: عبور دادن پرنده از بین لوله‌ها بدون برخورد.\n\n🕹️ روش بازی:\n• روی صفحه (کانواس) ضربه بزنید تا پرنده به بالا بپرد.\n• اگر ضربه نزنید، پرنده به آرامی به سمت پایین سقوط می‌کند.\n• از برخورد پرنده با لوله‌ها و لبه‌های بالا و پایین صفحه جلوگیری کنید.\n• هر لوله‌ای که رد کنید ۱ امتیاز می‌گیرید.`
+    }
+  };
+
+  function detectGameKey(text) {
+    const t = (text || '').toLowerCase();
+    if (t.includes('2048')) return '2048';
+    if (t.includes('دوز') || t.includes('دـوز') || t.includes('❌') || t.includes('⭕')) return 'doz';
+    if (t.includes('حافظه')) return 'memory';
+    if (t.includes('فوتبال') || t.includes('فوتـ') || t.includes('فوتـ')) return 'football';
+    if (t.includes('flappy') || t.includes('فلپی')) return 'flappy';
+    return null;
+  }
+
+  // ================== ۲) پنجره راهنما ==================
+  const helpModal = document.getElementById('mhaHelpModal');
+  const helpTitle = document.getElementById('mhaHelpTitle');
+  const helpContent = document.getElementById('mhaHelpContent');
+  const helpClose = document.getElementById('mhaHelpClose');
+
+  function openHelp(key) {
+    const item = helpData[key] || { title: 'راهنما', content: 'راهنمایی برای این بازی موجود نیست.' };
+    helpTitle.textContent = item.title;
+    helpContent.textContent = item.content;
+    helpModal.classList.add('show');
+  }
+  function closeHelp() {
+    helpModal.classList.remove('show');
+  }
+  helpClose.onclick = closeHelp;
+  helpModal.onclick = function (e) {
+    if (e.target === helpModal) closeHelp();
+  };
+
+  // ================== ۳) تغییر متن کارت دوز برای جدا کردن از کدهای قبلی ==================
+  function hijackDozCard() {
+    document.querySelectorAll('.game-card').forEach(function (card) {
+      const raw = card.textContent || '';
+      if (raw.includes('دوز') || raw.includes('دـوز')) {
+        card.dataset.mhaUltraDoz = '1';
+        const walker = document.createTreeWalker(card, NodeFilter.SHOW_TEXT);
+        let node;
+        while ((node = walker.nextNode())) {
+          if (node.nodeValue && (node.nodeValue.includes('دوز') || node.nodeValue.includes('دـوز'))) {
+            node.nodeValue = node.nodeValue.replace(/دوز/g, 'دـوز').replace(/دـوز/g, 'دـوز');
+          }
+        }
+      }
+    });
+  }
+  hijackDozCard();
+  setTimeout(hijackDozCard, 300);
+  setTimeout(hijackDozCard, 1000);
+  new MutationObserver(hijackDozCard).observe(document.body, { childList: true, subtree: true });
+
+  // ================== ۴) اضافه کردن دکمه «راهنما» زیر هر کارت بازی ==================
+  function addHelpButtons() {
+    document.querySelectorAll('.game-card').forEach(function (card) {
+      if (card.dataset.mhaHelpDone === '1') return;
+      // اگر قبلاً داخل wrapper قرار گرفته رد کن
+      if (card.parentElement && card.parentElement.classList.contains('mha-card-wrap')) {
+        card.dataset.mhaHelpDone = '1';
+        return;
+      }
+      const raw = card.textContent || '';
+      const key = detectGameKey(raw);
+      if (!key) return;
+
+      card.dataset.mhaHelpDone = '1';
+
+      const wrap = document.createElement('div');
+      wrap.className = 'mha-card-wrap';
+
+      card.parentNode.insertBefore(wrap, card);
+      wrap.appendChild(card);
+
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'mha-help-btn';
+      btn.textContent = '📖 راهنما';
+      btn.dataset.helpKey = key;
+
+      btn.addEventListener('click', function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        e.stopImmediatePropagation();
+        openHelp(key);
+      }, true);
+
+      wrap.appendChild(btn);
+    });
+  }
+
+  addHelpButtons();
+  setTimeout(addHelpButtons, 400);
+  setTimeout(addHelpButtons, 1200);
+  setTimeout(addHelpButtons, 2500);
+  new MutationObserver(addHelpButtons).observe(document.body, { childList: true, subtree: true });
+
+  // جلوگیری از باز شدن بازی وقتی روی دکمه راهنما در فاز کپچر کلیک شد
+  window.addEventListener('click', function (e) {
+    const helpBtn = e.target.closest('.mha-help-btn');
+    if (helpBtn) {
+      e.preventDefault();
+      e.stopPropagation();
+      e.stopImmediatePropagation();
+      openHelp(helpBtn.dataset.helpKey || '2048');
+    }
+  }, true);
+
+  // ================== ۵) بازی دوز با بالاترین سختی (Minimax) ==================
+  let dozStarter = '⭕'; // دست بعد چه کسی شروع کند
+
+  window.addEventListener('click', function (e) {
+    const card = e.target.closest('.game-card');
+    if (!card || card.dataset.mhaUltraDoz !== '1') return;
+
+    e.preventDefault();
+    e.stopPropagation();
+    e.stopImmediatePropagation();
+
+    const overlay = document.getElementById('mhaGameOverlay');
+    const titleEl = document.getElementById('mhaGTitle');
+    const bodyEl = document.getElementById('mhaGBody');
+    if (!overlay || !bodyEl) return;
+
+    overlay.classList.add('show');
+    document.body.style.overflow = 'hidden';
+    titleEl.textContent = 'بازی دوز (سختی فوق‌العاده 🔥)';
+
+    bodyEl.innerHTML = `
+      <div class="mha-ultra-badge">🧠 هوش مصنوعی غیرقابل شکست (Minimax)</div>
+      <div id="mhaUltraDozStatus" style="margin-bottom:8px;font-weight:700;"></div>
+      <div class="mha-doz-grid" id="mhaUltraDozGrid"></div>
+      <button class="mha-btn" id="mhaUltraDozReset">شروع دوباره</button>
+    `;
+
+    const gridEl = document.getElementById('mhaUltraDozGrid');
+    const statusEl = document.getElementById('mhaUltraDozStatus');
+    const resetBtn = document.getElementById('mhaUltraDozReset');
+
+    let board = Array(9).fill('');
+    let turn = dozStarter;
+    let done = false;
+    let aiThinking = false;
+
+    const wins = [
+      [0,1,2],[3,4,5],[6,7,8],
+      [0,3,6],[1,4,7],[2,5,8],
+      [0,4,8],[2,4,6]
+    ];
+
+    function checkWinner(b, player) {
+      return wins.some(w => w.every(i => b[i] === player));
+    }
+
+    function isFull(b) {
+      return b.every(x => x !== '');
+    }
+
+    // تابع ارزیابی مینی‌مکس
+    function minimax(b, depth, isMaximizing) {
+      if (checkWinner(b, '❌')) return 10 - depth; // برد حریف
+      if (checkWinner(b, '⭕')) return depth - 10; // برد شما
+      if (isFull(b)) return 0;
+
+      if (isMaximizing) {
+        let best = -Infinity;
+        for (let i = 0; i < 9; i++) {
+          if (b[i] === '') {
+            b[i] = '❌';
+            const score = minimax(b, depth + 1, false);
+            b[i] = '';
+            best = Math.max(best, score);
+          }
+        }
+        return best;
+      } else {
+        let best = Infinity;
+        for (let i = 0; i < 9; i++) {
+          if (b[i] === '') {
+            b[i] = '⭕';
+            const score = minimax(b, depth + 1, true);
+            b[i] = '';
+            best = Math.min(best, score);
+          }
+        }
+        return best;
+      }
+    }
+
+    function findBestMove(b) {
+      let bestScore = -Infinity;
+      let bestMove = -1;
+
+      // اگر خالی بود، بهترین شروع
+      const emptyCount = b.filter(x => x === '').length;
+      if (emptyCount === 9) {
+        return [0, 2, 4, 6, 8][Math.floor(Math.random() * 5)];
+      }
+
+      for (let i = 0; i < 9; i++) {
+        if (b[i] === '') {
+          b[i] = '❌';
+          const score = minimax(b, 0, false);
+          b[i] = '';
+          if (score > bestScore) {
+            bestScore = score;
+            bestMove = i;
+          }
+        }
+      }
+      return bestMove === -1 ? b.findIndex(x => x === '') : bestMove;
+    }
+
+    function renderBoard() {
+      gridEl.innerHTML = '';
+      board.forEach((v, i) => {
+        const cell = document.createElement('div');
+        cell.className = 'mha-doz-cell';
+        cell.textContent = v;
+        cell.onclick = () => handleHumanMove(i);
+        gridEl.appendChild(cell);
+      });
+    }
+
+    function updateStatus(txt, thinking) {
+      if (thinking) {
+        statusEl.innerHTML = `<span class="mha-doz-thinking">${txt}</span>`;
+      } else {
+        statusEl.textContent = txt;
+      }
+    }
+
+    function handleHumanMove(idx) {
+      if (done || aiThinking || board[idx] !== '' || turn !== '⭕') return;
+
+      board[idx] = '⭕';
+      renderBoard();
+
+      if (checkWinner(board, '⭕')) {
+        done = true;
+        dozStarter = '⭕'; // شما بردید، دست بعد شما شروع می‌کنید
+        updateStatus('🎉 شما بردید!');
+        return;
+      }
+      if (isFull(board)) {
+        done = true;
+        dozStarter = '⭕';
+        updateStatus('🤝 مساوی شد!');
+        return;
+      }
+
+      turn = '❌';
+      aiThinking = true;
+      updateStatus('🧠 حریف در حال فکر کردن...', true);
+
+      setTimeout(() => {
+        const bestMove = findBestMove(board.slice());
+        if (bestMove !== -1 && board[bestMove] === '') {
+          board[bestMove] = '❌';
+        }
+        renderBoard();
+        aiThinking = false;
+
+        if (checkWinner(board, '❌')) {
+          done = true;
+          dozStarter = '❌'; // حریف برد، دست بعد حریف شروع می‌کند
+          updateStatus('❌ حریف برد!');
+          return;
+        }
+        if (isFull(board)) {
+          done = true;
+          dozStarter = '⭕';
+          updateStatus('🤝 مساوی شد!');
+          return;
+        }
+
+        turn = '⭕';
+        updateStatus('نوبت شما ⭕');
+      }, 320);
+    }
+
+    function startGame() {
+      board = Array(9).fill('');
+      turn = dozStarter;
+      done = false;
+      aiThinking = false;
+      renderBoard();
+
+      if (turn === '❌') {
+        updateStatus('🧠 حریف اول شروع می‌کند...', true);
+        aiThinking = true;
+        setTimeout(() => {
+          const bestMove = findBestMove(board.slice());
+          if (bestMove !== -1) board[bestMove] = '❌';
+          renderBoard();
+          aiThinking = false;
+          turn = '⭕';
+          updateStatus('نوبت شما ⭕');
+        }, 350);
+      } else {
+        updateStatus('نوبت شما ⭕');
+      }
+    }
+
+    resetBtn.onclick = startGame;
+    startGame();
+  }, true);
+})();
+</script>/body>
 </html>
