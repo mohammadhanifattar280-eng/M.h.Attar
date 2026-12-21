@@ -12957,5 +12957,185 @@ d.innerHTML=defs+`<div class="yz-row"><div class="yz-it yz-back">${whole}</div><
 
   // شروع خودکار اگر خواستی با کلیک روی کارت
 })();
+</script><style id="poetQuizTTSStyle">
+  #pqLine {
+    cursor: pointer;
+    transition: box-shadow 0.2s ease, transform 0.1s ease;
+  }
+  #pqLine:active {
+    transform: scale(0.99);
+  }
+  #pqLine.speaking {
+    box-shadow: 0 0 0 2px #fde047, 0 0 18px rgba(253, 224, 71, 0.45);
+  }
+  #pqSpeakBtn {
+    margin: 0 auto 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    background: linear-gradient(180deg, #f59e0b, #d97706);
+    color: #111;
+    border: 1px solid #fde047;
+    border-radius: 999px;
+    padding: 8px 18px;
+    font-family: inherit;
+    font-size: 0.9rem;
+    font-weight: 800;
+    cursor: pointer;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+    transition: transform 0.12s ease, filter 0.2s ease;
+  }
+  #pqSpeakBtn:active {
+    transform: scale(0.96);
+  }
+  #pqSpeakBtn.speaking {
+    background: linear-gradient(180deg, #ef4444, #b91c1c);
+    color: #fff;
+    border-color: #fca5a5;
+  }
+</style>
+
+<script id="poetQuizTTSScript">
+(function () {
+  if (window.__poetQuizTTS) return;
+  window.__poetQuizTTS = true;
+
+  function initTTS() {
+    const overlay = document.getElementById('poetQuizOverlay');
+    const lineEl = document.getElementById('pqLine');
+    if (!overlay || !lineEl) {
+      setTimeout(initTTS, 400);
+      return;
+    }
+    if (document.getElementById('pqSpeakBtn')) return;
+
+    // ساخت دکمه خواندن زیر کادر بیت
+    const speakBtn = document.createElement('button');
+    speakBtn.type = 'button';
+    speakBtn.id = 'pqSpeakBtn';
+    speakBtn.innerHTML = '🔊 خواندن بیت';
+    lineEl.insertAdjacentElement('afterend', speakBtn);
+
+    if (!('speechSynthesis' in window)) {
+      speakBtn.textContent = '🔇 پخش صدا در این مرورگر پشتیبانی نمی‌شود';
+      speakBtn.disabled = true;
+      return;
+    }
+
+    const synth = window.speechSynthesis;
+    let voices = [];
+    let isSpeaking = false;
+
+    function loadVoices() {
+      voices = synth.getVoices() || [];
+    }
+    loadVoices();
+    if (typeof synth.onvoiceschanged !== 'undefined') {
+      synth.onvoiceschanged = loadVoices;
+    }
+
+    function pickPersianVoice() {
+      if (!voices.length) loadVoices();
+      // اولویت: فارسی ایران
+      let v = voices.find(function (x) { return /^fa[-_]IR/i.test(x.lang || ''); });
+      if (!v) v = voices.find(function (x) { return /^fa/i.test(x.lang || ''); });
+      if (!v) v = voices.find(function (x) { return /persian|farsi/i.test((x.name || '') + ' ' + (x.lang || '')); });
+      return v || null;
+    }
+
+    function setSpeakingUI(on) {
+      isSpeaking = on;
+      lineEl.classList.toggle('speaking', on);
+      speakBtn.classList.toggle('speaking', on);
+      speakBtn.innerHTML = on ? '⏹ توقف صدا' : '🔊 خواندن بیت';
+    }
+
+    function stopSpeech() {
+      try { synth.cancel(); } catch (e) {}
+      setSpeakingUI(false);
+    }
+
+    function speakCurrentLine() {
+      const raw = (lineEl.textContent || '').trim();
+      if (!raw) return;
+
+      // اگر در حال خواندن بود، متوقف کن
+      if (isSpeaking || synth.speaking) {
+        stopSpeech();
+        return;
+      }
+
+      stopSpeech();
+
+      // شکستن خط‌ها به مکث کوتاه طبیعی‌تر
+      const textToRead = raw.replace(/\n+/g, '، ');
+
+      const utter = new SpeechSynthesisUtterance(textToRead);
+      utter.lang = 'fa-IR';
+      utter.rate = 0.9;
+      utter.pitch = 1.0;
+      utter.volume = 1.0;
+
+      const faVoice = pickPersianVoice();
+      if (faVoice) {
+        utter.voice = faVoice;
+        if (faVoice.lang) utter.lang = faVoice.lang;
+      }
+
+      utter.onstart = function () { setSpeakingUI(true); };
+      utter.onend = function () { setSpeakingUI(false); };
+      utter.onerror = function () { setSpeakingUI(false); };
+
+      setSpeakingUI(true);
+      try {
+        synth.speak(utter);
+      } catch (e) {
+        setSpeakingUI(false);
+      }
+    }
+
+    speakBtn.addEventListener('click', function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      speakCurrentLine();
+    });
+
+    lineEl.addEventListener('click', function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      speakCurrentLine();
+    }, true);
+
+    // توقف صدا هنگام بستن، شروع دوباره یا انتخاب گزینه
+    const closeBtn = document.getElementById('pqCloseBtn');
+    const restartBtn = document.getElementById('pqRestartBtn');
+    const optionsEl = document.getElementById('pqOptions');
+
+    if (closeBtn) closeBtn.addEventListener('click', stopSpeech, true);
+    if (restartBtn) restartBtn.addEventListener('click', stopSpeech, true);
+    if (optionsEl) {
+      optionsEl.addEventListener('click', function () {
+        stopSpeech();
+      }, true);
+    }
+
+    // اگر مودال بسته شد یا سؤال عوض شد، صدا قطع شود
+    const obs = new MutationObserver(function () {
+      if (!overlay.classList.contains('show')) {
+        stopSpeech();
+      }
+    });
+    obs.observe(overlay, { attributes: true, attributeFilter: ['class', 'style'] });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initTTS);
+  } else {
+    initTTS();
+  }
+  setTimeout(initTTS, 600);
+  setTimeout(initTTS, 1500);
+})();
 </script>/body>
 </html>
