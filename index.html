@@ -3566,5 +3566,106 @@ d.innerHTML=defs+`<div class="yz-row"><div class="yz-it yz-back">${whole}</div><
     background: var(--card-bg, #222) !important;
     border-radius: 6px !important;
   }
-              </style>/body>
+              </style><script id="dozPlayAsOScript">
+(function () {
+  // گرفتن کلیک روی کارت دوز در مرحله capture روی window (قبل از کد قبلی)
+  window.addEventListener('click', function (e) {
+    const card = e.target.closest('.game-card');
+    if (!card) return;
+    const txt = (card.textContent || '').toLowerCase();
+    if (!(txt.includes('دوز') || txt.includes('❌') || txt.includes('⭕'))) return;
+
+    e.preventDefault();
+    e.stopPropagation();
+    e.stopImmediatePropagation();
+
+    const overlay = document.getElementById('mhaGameOverlay');
+    const titleEl = document.getElementById('mhaGTitle');
+    const bodyEl = document.getElementById('mhaGBody');
+    if (!overlay || !bodyEl) return;
+
+    overlay.classList.add('show');
+    document.body.style.overflow = 'hidden';
+    titleEl.textContent = 'بازی دوز (شما ⭕ هستید)';
+
+    let board = Array(9).fill('');
+    let turn = '❌'; // کامپیوتر اول بازی می‌کند
+    let done = false;
+
+    bodyEl.innerHTML = `
+      <div id="mhaDozStatusO">نوبت: ❌ (کامپیوتر)</div>
+      <div class="mha-doz-grid" id="mhaDozGridO"></div>
+      <button class="mha-btn" onclick="window.__mDozResetO()">شروع دوباره</button>
+    `;
+
+    const gridEl = document.getElementById('mhaDozGridO');
+    const statusEl = document.getElementById('mhaDozStatusO');
+    const wins = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+
+    function checkWin(p) {
+      return wins.some(w => w.every(i => board[i] === p));
+    }
+
+    function renderDozO() {
+      gridEl.innerHTML = '';
+      board.forEach((v, i) => {
+        const d = document.createElement('div');
+        d.className = 'mha-doz-cell';
+        d.textContent = v;
+        d.onclick = () => {
+          if (done || board[i] || turn !== '⭕') return;
+          board[i] = '⭕';
+          renderDozO();
+          if (checkWin('⭕')) {
+            done = true;
+            statusEl.textContent = '⭕ شما برنده شدید!';
+            return;
+          }
+          if (board.every(x => x)) {
+            done = true;
+            statusEl.textContent = 'مساوی!';
+            return;
+          }
+          turn = '❌';
+          statusEl.textContent = 'نوبت: ❌ (کامپیوتر)';
+          setTimeout(aiMove, 250);
+        };
+        gridEl.appendChild(d);
+      });
+    }
+
+    function aiMove() {
+      if (done) return;
+      const empty = board.map((v, i) => v ? null : i).filter(v => v !== null);
+      if (!empty.length) return;
+      const idx = empty[Math.floor(Math.random() * empty.length)];
+      board[idx] = '❌';
+      renderDozO();
+      if (checkWin('❌')) {
+        done = true;
+        statusEl.textContent = '❌ کامپیوتر برنده شد!';
+        return;
+      }
+      if (board.every(x => x)) {
+        done = true;
+        statusEl.textContent = 'مساوی!';
+        return;
+      }
+      turn = '⭕';
+      statusEl.textContent = 'نوبت: ⭕ (شما)';
+    }
+
+    window.__mDozResetO = function () {
+      board = Array(9).fill('');
+      turn = '❌';
+      done = false;
+      statusEl.textContent = 'نوبت: ❌ (کامپیوتر)';
+      renderDozO();
+      setTimeout(aiMove, 300);
+    };
+
+    window.__mDozResetO();
+  }, true);
+})();
+              </script>/body>
 </html>
