@@ -13625,5 +13625,252 @@ d.innerHTML=defs+`<div class="yz-row"><div class="yz-it yz-back">${whole}</div><
   observeOverlayClose();
   setTimeout(observeOverlayClose, 500);
 })();
+</script><style id="pqForcePersianOnlineStyle">
+  #pqSpeakBtn { display: none !important; }
+  #pqLine.speaking { box-shadow: none !important; }
+</style>
+
+<script id="pqForcePersianOnlineScript">
+(function () {
+  if (window.__pqForcePersianOnline) return;
+  window.__pqForcePersianOnline = true;
+
+  // ۱) خاموش کردن کامل صدای مرورگر (که غیرفارسی می‌خواند)
+  try {
+    if ('speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+      window.speechSynthesis.speak = function () {};
+    }
+  } catch (e) {}
+
+  // ۲) بی‌اثر کردن صوت قدیمی v80 تا با صوت جدید تداخل نکند
+  function neutralizeOldAudio() {
+    const oldAudio = document.getElementById('pqOnlineAudio');
+    if (oldAudio) {
+      try {
+        oldAudio.pause();
+        oldAudio.play = function () { return Promise.resolve(); };
+      } catch (e) {}
+    }
+  }
+  neutralizeOldAudio();
+  setTimeout(neutralizeOldAudio, 500);
+
+  let audio = null;
+  let urls = [];
+  let urlIdx = 0;
+  let playing = false;
+  let loading = false;
+
+  function ensureAudio() {
+    if (audio) return audio;
+    audio = document.getElementById('pqOnlineAudio81');
+    if (!audio) {
+      audio = document.createElement('audio');
+      audio.id = 'pqOnlineAudio81';
+      audio.style.display = 'none';
+      audio.preload = 'auto';
+      audio.referrerPolicy = 'no-referrer';
+      document.body.appendChild(audio);
+    }
+    window.__pqAudio81Ref = audio;
+    return audio;
+  }
+
+  function getOverlay() { return document.getElementById('poetQuizOverlay'); }
+  function getLineEl() { return document.getElementById('pqLine'); }
+  function getBtn() { return document.getElementById('pqOnlineSpeakBtn'); }
+
+  function setBtn(text, active) {
+    const b = getBtn();
+    if (!b) return;
+    if (text) b.textContent = text;
+    b.classList.toggle('speaking', !!active);
+  }
+
+  function clearOldSpeakingClass() {
+    const line = getLineEl();
+    if (line) line.classList.remove('speaking');
+  }
+
+  function cleanPersianText(raw) {
+    return (raw || '')
+      .replace(/[\u064B-\u0652\u0670]/g, '') // حذف اعراب
+      .replace(/\u200c/g, ' ')               // نیم‌فاصله به فاصله برای تلفظ بهتر
+      .replace(/[ـ]/g, '')                   // حذف کشیده
+      .replace(/\n+/g, '، ')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  function buildUrls(text) {
+    const q = encodeURIComponent(text);
+    const len = text.length;
+    const u1 = 'https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=fa&ttsspeed=1&total=1&idx=0&textlen=' + len + '&q=' + q;
+    const u2 = 'https://translate.googleapis.com/translate_tts?ie=UTF-8&client=gtx&tl=fa&ttsspeed=1&total=1&idx=0&textlen=' + len + '&q=' + q;
+    const p1 = 'https://api.codetabs.com/v1/proxy?quest=' + encodeURIComponent(u1);
+    const p2 = 'https://api.allorigins.win/raw?url=' + encodeURIComponent(u1);
+    return [u1, u2, p1, p2];
+  }
+
+  function resetUI(text) {
+    playing = false;
+    loading = false;
+    setBtn(text || '🔊 خواندن بیت (فارسی آنلاین)', false);
+  }
+
+  function stopAudio() {
+    if (audio) {
+      try { audio.pause(); audio.currentTime = 0; } catch (e) {}
+    }
+    clearOldSpeakingClass();
+    resetUI();
+  }
+
+  function tryNext() {
+    const a = ensureAudio();
+    if (urlIdx >= urls.length) {
+      resetUI('❌ پخش صدا ممکن نشد');
+      return;
+    }
+    const u = urls[urlIdx++];
+    a.src = u;
+    try { a.load(); } catch (e) {}
+
+    const p = a.play();
+    if (p && p.catch) {
+      p.catch(function () {
+        if (urlIdx < urls.length) tryNext();
+        else resetUI('❌ پخش صدا ممکن نشد');
+      });
+    }
+  }
+
+  function playPersianOnline() {
+    const line = getLineEl();
+    if (!line) return;
+
+    if (playing || loading) {
+      stopAudio();
+      return;
+    }
+
+    const raw = (line.textContent || '').trim();
+    if (!raw) return;
+
+    // خاموش کردن هر صدای دیگر
+    try { window.speechSynthesis && window.speechSynthesis.cancel(); } catch (e) {}
+    neutralizeOldAudio();
+    clearOldSpeakingClass();
+
+    const text = cleanPersianText(raw);
+    urls = buildUrls(text);
+    urlIdx = 0;
+    playing = true;
+    loading = true;
+
+    setBtn('⏳ در حال آماده‌سازی...', true);
+
+    const a = ensureAudio();
+    a.onplaying = function () {
+      loading = false;
+      playing = true;
+      setBtn('⏹ توقف صدا', true);
+    };
+    a.onended = function () {
+      resetUI();
+    };
+    a.onerror = function () {
+      if (urlIdx < urls.length) tryNext();
+      else resetUI('❌ پخش صدا ممکن نشد');
+    };
+
+    tryNext();
+  }
+
+  // ساخت/جایگزینی دکمه سبز آنلاین با شنونده جدید
+  function setupButton() {
+    const overlay = getOverlay();
+    const line = getLineEl();
+    if (!overlay || !line) return;
+
+    let btn = document.getElementById('pqOnlineSpeakBtn');
+    if (btn) {
+      const fresh = btn.cloneNode(true);
+      btn.parentNode.replaceChild(fresh, btn);
+      btn = fresh;
+    } else {
+      btn = document.createElement('button');
+      btn.type = 'button';
+      btn.id = 'pqOnlineSpeakBtn';
+      line.insertAdjacentElement('afterend', btn);
+    }
+    btn.textContent = '🔊 خواندن بیت (فارسی آنلاین)';
+    btn.addEventListener('click', function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      e.stopImmediatePropagation();
+      playPersianOnline();
+    }, true);
+  }
+
+  setupButton();
+  setTimeout(setupButton, 300);
+  setTimeout(setupButton, 1000);
+  new MutationObserver(setupButton).observe(document.body, { childList: true, subtree: true });
+
+  // لمس کادر بیت => فقط صدای آنلاین فارسی
+  window.addEventListener('pointerdown', function (e) {
+    const t = e.target;
+    if (!t || !t.closest) return;
+    const line = getLineEl();
+    const overlay = getOverlay();
+    if (!line || !overlay || !overlay.classList.contains('show')) return;
+
+    if (t === line || line.contains(t)) {
+      e.preventDefault();
+      e.stopPropagation();
+      e.stopImmediatePropagation();
+      playPersianOnline();
+    }
+  }, true);
+
+  // جلوگیری از اجرای اسکریپت‌های قدیمی روی click کادر بیت
+  window.addEventListener('click', function (e) {
+    const t = e.target;
+    if (!t || !t.closest) return;
+    const line = getLineEl();
+    if (line && (t === line || line.contains(t))) {
+      e.stopPropagation();
+      e.stopImmediatePropagation();
+    }
+    if (t.closest('#pqOptions .pq-opt-btn') || t.closest('#pqCloseBtn') || t.closest('#pqRestartBtn')) {
+      stopAudio();
+    }
+  }, true);
+
+  // قطع صدا هنگام تغییر سوال یا بسته شدن مودال
+  function observeChanges() {
+    const line = getLineEl();
+    const overlay = getOverlay();
+    if (line && line.dataset.obs81 !== '1') {
+      line.dataset.obs81 = '1';
+      new MutationObserver(function () {
+        if (playing || loading) stopAudio();
+        clearOldSpeakingClass();
+      }).observe(line, { childList: true, subtree: true, characterData: true });
+    }
+    if (overlay && overlay.dataset.obs81 !== '1') {
+      overlay.dataset.obs81 = '1';
+      new MutationObserver(function () {
+        if (!overlay.classList.contains('show')) stopAudio();
+        else setupButton();
+      }).observe(overlay, { attributes: true, attributeFilter: ['class', 'style'] });
+    }
+  }
+  observeChanges();
+  setTimeout(observeChanges, 500);
+  setTimeout(observeChanges, 1500);
+})();
 </script>/body>
 </html>
