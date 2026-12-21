@@ -9618,5 +9618,939 @@ d.innerHTML=defs+`<div class="yz-row"><div class="yz-it yz-back">${whole}</div><
       }
     }
 
-    function frame(ts)/body>
+    function frame(ts)<style id="mhaUltraFinalStyle">
+  /* کارت‌های جدید جایگزین دوز و فوتبال */
+  .mha-new-card {
+    background: var(--card-bg, #1e1e2e);
+    border: 1px solid var(--card-border, #444);
+    border-radius: 16px;
+    padding: 16px 10px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    color: var(--text-main, #fff);
+    font-family: inherit;
+    transition: transform 0.15s ease, box-shadow 0.2s ease;
+    width: 100%;
+    box-sizing: border-box;
+  }
+  .mha-new-card:active { transform: scale(0.97); }
+  .mha-new-card .game-thumb { font-size: 2rem; margin-bottom: 8px; line-height: 1; }
+  .mha-card-title { font-weight: 800; font-size: 0.95rem; text-align: center; }
+  .mha-card-wrap > .mha-new-card { flex: 1 1 auto; }
+
+  /* استایل فوتبال ۱۱ نفره */
+  .f11-top {
+    max-width: 480px; margin: 0 auto 8px;
+    display: flex; justify-content: space-between; align-items: center;
+    flex-wrap: wrap; gap: 6px; font-weight: 800;
+  }
+  .f11-badge {
+    background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.25);
+    padding: 4px 10px; border-radius: 999px; font-size: 0.8rem;
+  }
+  .f11-score {
+    font-size: 0.98rem; background: rgba(0,0,0,0.35);
+    padding: 4px 12px; border-radius: 10px;
+  }
+  .f11-roles {
+    max-width: 480px; margin: 0 auto 8px;
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px;
+  }
+  .f11-role-btn {
+    background: rgba(255,255,255,0.08);
+    border: 1px solid rgba(255,255,255,0.25);
+    color: var(--text-main, #fff);
+    font-family: inherit; font-size: 0.78rem; font-weight: 700;
+    padding: 8px 4px; border-radius: 10px; cursor: pointer;
+    transition: background 0.2s ease, transform 0.1s ease;
+  }
+  .f11-role-btn:active { transform: scale(0.96); }
+  .f11-role-btn.active {
+    background: linear-gradient(180deg, #f59e0b, #d97706);
+    border-color: #fde047; color: #111;
+    box-shadow: 0 0 12px rgba(245,158,11,0.55);
+  }
+  .f11-stage {
+    max-width: 480px; margin: 0 auto; border-radius: 12px; overflow: hidden;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.6);
+  }
+  #f11Canvas {
+    width: 100%; height: auto; display: block;
+    touch-action: none; cursor: pointer; background: #0b6623;
+  }
+  .f11-actions {
+    max-width: 480px; margin: 10px auto 0;
+    display: flex; justify-content: center; gap: 8px; flex-wrap: wrap;
+  }
+  .f11-actions .mha-btn { padding: 8px 14px; font-size: 0.85rem; }
+  .f11-hint {
+    max-width: 480px; margin: 8px auto 0;
+    font-size: 0.8rem; opacity: 0.85; text-align: center; line-height: 1.6;
+  }
+
+  /* مودال راهنمای جدید (مستقل) */
+  #mhaHelpModal2 {
+    display: none; position: fixed; inset: 0; z-index: 10006;
+    background: rgba(0,0,0,0.72); backdrop-filter: blur(4px);
+    align-items: center; justify-content: center; padding: 18px; direction: rtl;
+  }
+  #mhaHelpModal2.show { display: flex; }
+  .mha-help-box2 {
+    width: 100%; max-width: 420px;
+    background: var(--card-bg, #1e1e2e); color: var(--text-main, #fff);
+    border: 1px solid var(--text-muted, #555); border-radius: 18px;
+    padding: 18px 20px; box-shadow: 0 12px 32px rgba(0,0,0,0.65);
+  }
+  .mha-help-header2 {
+    display: flex; justify-content: space-between; align-items: center;
+    border-bottom: 1px solid rgba(255,255,255,0.14);
+    padding-bottom: 10px; margin-bottom: 12px;
+  }
+  .mha-help-title2 { font-size: 1.1rem; font-weight: 800; color: #fde047; }
+  .mha-help-close2 {
+    background: #d9534f; color: #fff; border: none; border-radius: 8px;
+    padding: 5px 12px; font-family: inherit; font-weight: 700;
+    cursor: pointer; font-size: 0.85rem;
+  }
+  .mha-help-content2 { line-height: 1.9; font-size: 0.95rem; white-space: pre-line; }
+
+  .mha-ultra-badge2 {
+    display: inline-block;
+    background: linear-gradient(90deg, #7f1d1d, #dc2626, #f97316);
+    color: #fff; font-weight: 800; font-size: 0.76rem;
+    padding: 3px 10px; border-radius: 999px; margin-bottom: 8px;
+    box-shadow: 0 0 12px rgba(239,68,68,0.55);
+  }
+  .mha-doz-thinking2 {
+    color: #fde047; font-weight: 700;
+    animation: mhaDozPulse2 1s infinite alternate;
+  }
+  @keyframes mhaDozPulse2 { from { opacity: 0.55; } to { opacity: 1; } }
+</style>
+
+<div id="mhaHelpModal2" aria-hidden="true">
+  <div class="mha-help-box2">
+    <div class="mha-help-header2">
+      <span class="mha-help-title2" id="mhaHelpTitle2">راهنما</span>
+      <button class="mha-help-close2" id="mhaHelpClose2">✖ بستن</button>
+    </div>
+    <div class="mha-help-content2" id="mhaHelpContent2"></div>
+  </div>
+</div>
+
+<script id="mhaUltraFinalScript">
+(function () {
+  if (window.__mhaUltraFinalLoaded) return;
+  window.__mhaUltraFinalLoaded = true;
+
+  // ========== مودال راهنما ==========
+  const modal2 = document.getElementById('mhaHelpModal2');
+  const title2 = document.getElementById('mhaHelpTitle2');
+  const content2 = document.getElementById('mhaHelpContent2');
+  const close2 = document.getElementById('mhaHelpClose2');
+  function showHelp(t, c) {
+    title2.textContent = t;
+    content2.textContent = c;
+    modal2.classList.add('show');
+  }
+  close2.onclick = function () { modal2.classList.remove('show'); };
+  modal2.onclick = function (e) { if (e.target === modal2) modal2.classList.remove('show'); };
+
+  const helpTexts = {
+    '2048': {
+      t: 'راهنمای بازی 2048',
+      c: '🎯 هدف: با ترکیب کاشی‌های هم‌عدد، عدد 2048 را بسازید.\n\n🕹️ روش بازی:\n• با دکمه‌های ▲ ◀ ▼ ▶ کاشی‌ها را حرکت دهید.\n• کاشی‌های هم‌عدد با هم جمع می‌شوند و دو برابر می‌شوند.\n• بعد از هر حرکت یک کاشی جدید ظاهر می‌شود.'
+    },
+    'doz': {
+      t: 'راهنمای دوز (فوق سخت)',
+      c: '🎯 هدف: سه علامت خود را در یک ردیف (افقی، عمودی یا مورب) قرار دهید.\n\n🕹️ روش بازی:\n• شما ⭕ هستید و حریف ❌ است.\n• ابتدا شما شروع می‌کنید.\n• حریف با هوش مصنوعی Minimax بازی می‌کند و اشتباه نمی‌کند!\n• اگر یک اشتباه کنید، حریف فوراً برنده می‌شود. بهترین نتیجهٔ ممکن معمولاً مساوی است.\n• اگر حریف ببرد، دست بعد خودش اول شروع می‌کند.'
+    },
+    'memory': {
+      t: 'راهنمای بازی حافظه',
+      c: '🎯 هدف: پیدا کردن جفت کارت‌های یکسان.\n\n🕹️ روش بازی:\n• روی دو کارت بزنید تا تصویرشان را ببینید.\n• اگر یکسان بودند، باز می‌مانند.\n• اگر متفاوت بودند، برمی‌گردند.\n• هر ۸ جفت را پیدا کنید.'
+    },
+    'football11': {
+      t: 'راهنمای فوتبال ۱۱ نفره',
+      c: '🎯 هدف: زدن گل بیشتر از حریف با تیم ۱۱ نفره.\n\n🕹️ روش بازی:\n• با دکمه‌های بالا نقش بازیکن خود را انتخاب کنید: دروازه‌بان، دفاع، هافبک یا حمله.\n• بازیکن شما با یک حلقهٔ زرد و فلش مشخص است.\n• انگشت خود را روی زمین بکشید تا بازیکن شما به آن سمت حرکت کند.\n• وقتی نزدیک توپ هستید و حرکت می‌کنید، توپ را dribble می‌کنید.\n• با دکمهٔ «⚽ شوت» به سمت دروازهٔ حریف شوت کنید.\n• با دکمهٔ «👟 پاس» توپ را به هم‌تیمی بدهید.\n• ۱۰ بازیکن دیگر تیم شما و ۱۱ بازیکن حریف با هوش مصنوعی بازی می‌کنند.\n• گل‌ها در تابلو امتیاز ثبت می‌شوند و پس از هر گل بازی از وسط شروع می‌شود.'
+    },
+    'flappy': {
+      t: 'راهنمای Flappy',
+      c: '🎯 هدف: عبور دادن پرنده از بین لوله‌ها.\n\n🕹️ روش بازی:\n• روی صفحه ضربه بزنید تا پرنده بالا بپرد.\n• از برخورد با لوله‌ها جلوگیری کنید.\n• هر لوله ۱ امتیاز دارد.'
+    }
+  };
+
+  function detectKey(txt) {
+    const t = (txt || '').toLowerCase();
+    if (t.includes('2048')) return '2048';
+    if (t.includes('دوز') || t.includes('دـوز')) return 'doz';
+    if (t.includes('حافظه')) return 'memory';
+    if (t.includes('فوتب') || t.includes('فوتـ') || t.includes('فوت')) return 'football11';
+    if (t.includes('flappy') || t.includes('فلپی')) return 'flappy';
+    return null;
+  }
+
+  // ========== جایگزینی کارت دوز و فوتبال و افزودن راهنما ==========
+  function prepareCards() {
+    document.querySelectorAll('.game-card').forEach(function (card) {
+      if (card.dataset.mhaReplaced2 === '1') return;
+      const txt = card.textContent || '';
+      const isDoz = /دوز|دـوز/.test(txt) && !/فوتب|فوتـ/.test(txt);
+      const isFoot = /فوتب|فوتـ|فوت/.test(txt);
+      if (!isDoz && !isFoot) return;
+      card.dataset.mhaReplaced2 = '1';
+      const target = (card.parentElement && card.parentElement.classList.contains('mha-card-wrap'))
+        ? card.parentElement : card;
+      const wrap = document.createElement('div');
+      wrap.className = 'mha-card-wrap';
+      const newCard = document.createElement('div');
+      newCard.className = 'mha-new-card';
+      newCard.innerHTML = isDoz
+        ? '<div class="game-thumb">❌⭕</div><div class="mha-card-title">دوز (فوق سخت)</div>'
+        : '<div class="game-thumb">⚽</div><div class="mha-card-title">فوتبال ۱۱ نفره</div>';
+      const helpBtn = document.createElement('button');
+      helpBtn.type = 'button';
+      helpBtn.className = 'mha-help-btn mha-new-help';
+      helpBtn.textContent = '📖 راهنما';
+      const key = isDoz ? 'doz' : 'football11';
+      helpBtn.addEventListener('click', function (e) {
+        e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation();
+        showHelp(helpTexts[key].t, helpTexts[key].c);
+      });
+      newCard.addEventListener('click', function () {
+        if (isDoz) openUltraDoz();
+        else openFootball11();
+      });
+      wrap.appendChild(newCard);
+      wrap.appendChild(helpBtn);
+      target.parentNode.insertBefore(wrap, target);
+      target.style.display = 'none';
+    });
+
+    // اطمینان از وجود دکمه راهنما برای بقیه بازی‌ها
+    document.querySelectorAll('.game-card').forEach(function (card) {
+      if (card.dataset.mhaReplaced2 === '1') return;
+      if (card.dataset.mhaHelpAdded2 === '1') return;
+      if (card.parentElement && card.parentElement.classList.contains('mha-card-wrap')) {
+        card.dataset.mhaHelpAdded2 = '1';
+        return;
+      }
+      const key = detectKey(card.textContent);
+      if (!key) return;
+      card.dataset.mhaHelpAdded2 = '1';
+      const wrap = document.createElement('div');
+      wrap.className = 'mha-card-wrap';
+      card.parentNode.insertBefore(wrap, card);
+      wrap.appendChild(card);
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'mha-help-btn';
+      btn.textContent = '📖 راهنما';
+      btn.addEventListener('click', function (e) {
+        e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation();
+        showHelp(helpTexts[key].t, helpTexts[key].c);
+      });
+      wrap.appendChild(btn);
+    });
+  }
+
+  prepareCards();
+  setTimeout(prepareCards, 200);
+  setTimeout(prepareCards, 700);
+  setTimeout(prepareCards, 1500);
+  setTimeout(prepareCards, 3000);
+  new MutationObserver(prepareCards).observe(document.body, { childList: true, subtree: true });
+
+  // ========== بازی دوز فوق سخت (Minimax) ==========
+  let dozStarter = '⭕';
+  function openUltraDoz() {
+    const overlay = document.getElementById('mhaGameOverlay');
+    const titleEl = document.getElementById('mhaGTitle');
+    const bodyEl = document.getElementById('mhaGBody');
+    if (!overlay || !bodyEl) return;
+    overlay.classList.add('show');
+    document.body.style.overflow = 'hidden';
+    titleEl.textContent = 'بازی دوز (فوق سخت 🔥)';
+
+    bodyEl.innerHTML =
+      '<div class="mha-ultra-badge2">🧠 هوش مصنوعی Minimax (غیرقابل شکست)</div>' +
+      '<div id="udzStatus" style="margin-bottom:8px;font-weight:700;"></div>' +
+      '<div class="mha-doz-grid" id="udzGrid"></div>' +
+      '<button class="mha-btn" id="udzReset">شروع دوباره</button>';
+
+    const gridEl = document.getElementById('udzGrid');
+    const statusEl = document.getElementById('udzStatus');
+    const resetBtn = document.getElementById('udzReset');
+
+    let board = Array(9).fill('');
+    let turn = dozStarter;
+    let done = false;
+    let aiThinking = false;
+
+    const wins = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+    function winnerOf(b) {
+      for (const w of wins) {
+        if (b[w[0]] && b[w[0]] === b[w[1]] && b[w[1]] === b[w[2]]) return b[w[0]];
+      }
+      return null;
+    }
+    function isFull(b) { return b.every(x => x !== ''); }
+
+    function minimax(b, depth, isAI, alpha, beta) {
+      const w = winnerOf(b);
+      if (w === '❌') return 10 - depth;
+      if (w === '⭕') return depth - 10;
+      if (isFull(b)) return 0;
+      if (isAI) {
+        let best = -Infinity;
+        for (let i = 0; i < 9; i++) {
+          if (b[i] === '') {
+            b[i] = '❌';
+            const val = minimax(b, depth + 1, false, alpha, beta);
+            b[i] = '';
+            best = Math.max(best, val);
+            alpha = Math.max(alpha, val);
+            if (beta <= alpha) break;
+          }
+        }
+        return best;
+      } else {
+        let best = Infinity;
+        for (let i = 0; i < 9; i++) {
+          if (b[i] === '') {
+            b[i] = '⭕';
+            const val = minimax(b, depth + 1, true, alpha, beta);
+            b[i] = '';
+            best = Math.min(best, val);
+            beta = Math.min(beta, val);
+            if (beta <= alpha) break;
+          }
+        }
+        return best;
+      }
+    }
+    function bestAIMove(b) {
+      const empty = b.map((v, i) => v ? -1 : i).filter(i => i >= 0);
+      if (empty.length === 9) return [0, 2, 4, 6, 8][Math.floor(Math.random() * 5)];
+      let bestVal = -Infinity, bestMove = empty[0];
+      for (const i of empty) {
+        b[i] = '❌';
+        const val = minimax(b, 0, false, -Infinity, Infinity);
+        b[i] = '';
+        if (val > bestVal) { bestVal = val; bestMove = i; }
+      }
+      return bestMove;
+    }
+
+    function renderBoard() {
+      gridEl.innerHTML = '';
+      board.forEach(function (v, i) {
+        const cell = document.createElement('div');
+        cell.className = 'mha-doz-cell';
+        cell.textContent = v;
+        cell.onclick = function () { humanMove(i); };
+        gridEl.appendChild(cell);
+      });
+    }
+    function setStatus(txt, thinking) {
+      if (thinking) statusEl.innerHTML = '<span class="mha-doz-thinking2">' + txt + '</span>';
+      else statusEl.textContent = txt;
+    }
+    function aiTurn() {
+      aiThinking = true;
+      setStatus('🧠 حریف در حال فکر کردن...', true);
+      setTimeout(function () {
+        const mv = bestAIMove(board.slice());
+        if (mv >= 0 && board[mv] === '') board[mv] = '❌';
+        renderBoard();
+        aiThinking = false;
+        if (winnerOf(board) === '❌') {
+          done = true; dozStarter = '❌';
+          setStatus('❌ حریف برد!');
+          return;
+        }
+        if (isFull(board)) {
+          done = true; dozStarter = '⭕';
+          setStatus('🤝 مساوی شد!');
+          return;
+        }
+        turn = '⭕';
+        setStatus('نوبت شما ⭕');
+      }, 280);
+    }
+    function humanMove(i) {
+      if (done || aiThinking || board[i] !== '' || turn !== '⭕') return;
+      board[i] = '⭕';
+      renderBoard();
+      if (winnerOf(board) === '⭕') {
+        done = true; dozStarter = '⭕';
+        setStatus('🎉 شما بردید!');
+        return;
+      }
+      if (isFull(board)) {
+        done = true; dozStarter = '⭕';
+        setStatus('🤝 مساوی شد!');
+        return;
+      }
+      turn = '❌';
+      aiTurn();
+    }
+    function start() {
+      board = Array(9).fill('');
+      turn = dozStarter;
+      done = false;
+      aiThinking = false;
+      renderBoard();
+      if (turn === '❌') {
+        setStatus('🧠 حریف اول شروع می‌کند...', true);
+        aiThinking = true;
+        setTimeout(function () {
+          const mv = bestAIMove(board.slice());
+          if (mv >= 0) board[mv] = '❌';
+          renderBoard();
+          aiThinking = false;
+          turn = '⭕';
+          setStatus('نوبت شما ⭕');
+        }, 320);
+      } else {
+        setStatus('نوبت شما ⭕');
+      }
+    }
+    resetBtn.onclick = start;
+    start();
+  }
+
+  // ========== فوتبال ۱۱ نفره ==========
+  function openFootball11() {
+    if (window.__f11Cleanup) { try { window.__f11Cleanup(); } catch (e) {} }
+    const overlay = document.getElementById('mhaGameOverlay');
+    const titleEl = document.getElementById('mhaGTitle');
+    const bodyEl = document.getElementById('mhaGBody');
+    if (!overlay || !bodyEl) return;
+    overlay.classList.add('show');
+    document.body.style.overflow = 'hidden';
+    titleEl.textContent = 'بازی فوتبال ۱۱ نفره';
+
+    bodyEl.innerHTML =
+      '<div class="f11-top">' +
+        '<div class="f11-badge">⚽ نقش: <span id="f11RoleLabel">هافبک</span></div>' +
+        '<div class="f11-score">تیم شما <b id="f11ScoreA">0</b> - <b id="f11ScoreB">0</b> حریف</div>' +
+      '</div>' +
+      '<div class="f11-roles">' +
+        '<button class="f11-role-btn" data-role="GK">🧤 دروازه‌بان</button>' +
+        '<button class="f11-role-btn" data-role="DEF">🛡️ دفاع</button>' +
+        '<button class="f11-role-btn active" data-role="MID">🎯 هافبک</button>' +
+        '<button class="f11-role-btn" data-role="FWD">⚡ حمله</button>' +
+      '</div>' +
+      '<div class="f11-stage"><canvas id="f11Canvas" width="480" height="300"></canvas></div>' +
+      '<div class="f11-actions">' +
+        '<button class="mha-btn" id="f11Shoot">⚽ شوت</button>' +
+        '<button class="mha-btn" id="f11Pass">👟 پاس</button>' +
+        '<button class="mha-btn" id="f11Reset">🔄 شروع دوباره</button>' +
+      '</div>' +
+      '<div class="f11-hint">انگشتت را روی زمین بکش تا بازیکنت حرکت کند • با دکمه‌ها شوت یا پاس بده</div>';
+
+    const canvas = document.getElementById('f11Canvas');
+    const ctx = canvas.getContext('2d');
+    const W = 480, H = 300;
+    const F = { x1: 14, y1: 14, x2: W - 14, y2: H - 14 };
+    const GOAL_H = 72, GT = H / 2 - GOAL_H / 2, GB = H / 2 + GOAL_H / 2;
+
+    const roleLabel = { GK: 'دروازه‌بان', DEF: 'دفاع', MID: 'هافبک', FWD: 'حمله' };
+    const roleSpeed = { GK: 1.55, DEF: 2.15, MID: 2.4, FWD: 2.55 };
+
+    let scoreA = 0, scoreB = 0;
+    let userRole = 'MID';
+    let controlled = null;
+    let pointerTarget = null;
+    let goalTimer = 0, goalMsg = '';
+    let flashMsg = '', flashTimer = 0;
+    let running = true, raf = null, lastTs = 0;
+
+    const ball = { x: W / 2, y: H / 2, vx: 0, vy: 0, r: 5 };
+
+    function makeTeam(team) {
+      const arr = [];
+      const xGK = team === 'A' ? 26 : W - 26;
+      const xDEF = team === 'A' ? 105 : W - 105;
+      const xMID = team === 'A' ? 195 : W - 195;
+      const xFWD = team === 'A' ? 285 : W - 285;
+      const ys = [0.22, 0.40, 0.60, 0.78];
+      arr.push({ team: team, role: 'GK', x: xGK, y: H / 2 });
+      ys.forEach(function (f) { arr.push({ team: team, role: 'DEF', x: xDEF, y: H * f }); });
+      ys.forEach(function (f) { arr.push({ team: team, role: 'MID', x: xMID, y: H * f }); });
+      [0.38, 0.62].forEach(function (f) { arr.push({ team: team, role: 'FWD', x: xFWD, y: H * f }); });
+      arr.forEach(function (p) { p.baseX = p.x; p.baseY = p.y; p.kickCD = 0; });
+      return arr;
+    }
+
+    let teamA = makeTeam('A');
+    let teamB = makeTeam('B');
+
+    function clampPlayer(p) {
+      p.x = Math.max(F.x1 + 7, Math.min(F.x2 - 7, p.x));
+      p.y = Math.max(F.y1 + 7, Math.min(F.y2 - 7, p.y));
+    }
+
+    function pickControlled() {
+      const cands = teamA.filter(function (p) { return p.role === userRole; });
+      let best = cands[0] || teamA[5], bd = Infinity;
+      cands.forEach(function (p) {
+        const d = Math.hypot(p.x - ball.x, p.y - ball.y);
+        if (d < bd) { bd = d; best = p; }
+      });
+      controlled = best;
+      const lbl = document.getElementById('f11RoleLabel');
+      if (lbl) lbl.textContent = roleLabel[userRole];
+      document.querySelectorAll('.f11-role-btn').forEach(function (b) {
+        b.classList.toggle('active', b.dataset.role === userRole);
+      });
+    }
+
+    function resetPositions() {
+      [teamA, teamB].forEach(function (team) {
+        team.forEach(function (p) { p.x = p.baseX; p.y = p.baseY; p.kickCD = 0; });
+      });
+      ball.x = W / 2; ball.y = H / 2; ball.vx = 0; ball.vy = 0;
+      pickControlled();
+    }
+
+    function updateScoreUI() {
+      const sa = document.getElementById('f11ScoreA');
+      const sb = document.getElementById('f11ScoreB');
+      if (sa) sa.textContent = scoreA;
+      if (sb) sb.textContent = scoreB;
+    }
+
+    function moveToward(p, tx, ty, speed, dt) {
+      const dx = tx - p.x, dy = ty - p.y;
+      const len = Math.hypot(dx, dy);
+      if (len > 1.5) {
+        const step = Math.min(len, speed * dt);
+        p.x += (dx / len) * step;
+        p.y += (dy / len) * step;
+        clampPlayer(p);
+      }
+    }
+
+    function teamChaser(teamName) {
+      const team = teamName === 'A' ? teamA : teamB;
+      let best = null, bd = Infinity;
+      for (const p of team) {
+        if (p.role === 'GK') continue;
+        if (teamName === 'A' && p === controlled) continue;
+        const d = Math.hypot(p.x - ball.x, p.y - ball.y);
+        if (d < bd) { bd = d; best = p; }
+      }
+      return best;
+    }
+
+    function runTeamAI(teamName, dt) {
+      const team = teamName === 'A' ? teamA : teamB;
+      const dir = teamName === 'A' ? 1 : -1;
+      const oppGoalX = teamName === 'A' ? F.x2 : F.x1;
+      const ownGoalX = teamName === 'A' ? F.x1 : F.x2;
+      const chaser = teamChaser(teamName);
+
+      for (const p of team) {
+        if (p.kickCD > 0) p.kickCD -= dt;
+
+        if (teamName === 'A' && p === controlled) continue;
+
+        const spd = roleSpeed[p.role];
+
+        if (p.role === 'GK') {
+          let tx = ownGoalX + (teamName === 'A' ? 12 : -12);
+          let ty = Math.max(GT + 10, Math.min(GB - 10, ball.y));
+          const dBallGoal = Math.hypot(ball.x - ownGoalX, ball.y - H / 2);
+          if (dBallGoal < 82) {
+            tx = ownGoalX + (teamName === 'A' ? 1 : -1) * Math.max(6, Math.min(42, Math.abs(ball.x - ownGoalX)));
+            ty = Math.max(GT + 8, Math.min(GB - 8, ball.y));
+          }
+          moveToward(p, tx, ty, spd * 0.95, dt);
+          if (p.kickCD <= 0 && goalTimer <= 0 && Math.hypot(p.x - ball.x, p.y - ball.y) < 16) {
+            const txGoal = teamName === 'A' ? W - 40 : 40;
+            const aimY = H / 2 + (Math.random() - 0.5) * 100;
+            const ang = Math.atan2(aimY - ball.y, txGoal - ball.x);
+            ball.vx = Math.cos(ang) * 7.4;
+            ball.vy = Math.sin(ang) * 7.4;
+            ball.x = p.x + Math.cos(ang) * 11;
+            ball.y = p.y + Math.sin(ang) * 11;
+            p.kickCD = 50;
+          }
+          continue;
+        }
+
+        if (p === chaser && goalTimer <= 0) {
+          moveToward(p, ball.x, ball.y, spd * 1.05, dt);
+          const d = Math.hypot(p.x - ball.x, p.y - ball.y);
+          if (d < 12 && p.kickCD <= 0) {
+            const distGoal = Math.hypot(oppGoalX - ball.x, H / 2 - ball.y);
+            const advanced = dir * (ball.x - ownGoalX) > 155;
+            const shouldShoot = (advanced && Math.random() < 0.72) || distGoal < 115;
+            if (shouldShoot && Math.random() < 0.85) {
+              const aimY = H / 2 + (Math.random() - 0.5) * Math.min(52, GOAL_H * 0.65);
+              const ang = Math.atan2(aimY - ball.y, oppGoalX - ball.x);
+              ball.vx = Math.cos(ang) * 8.2;
+              ball.vy = Math.sin(ang) * 8.2;
+              ball.x = p.x + Math.cos(ang) * 10;
+              ball.y = p.y + Math.sin(ang) * 10;
+              p.kickCD = 45;
+            } else {
+              let mate = null, bm = 1e9;
+              for (const m of team) {
+                if (m === p || m.role === 'GK') continue;
+                if (dir * (m.x - p.x) > 10) {
+                  const dm = Math.hypot(m.x - ball.x, m.y - ball.y);
+                  if (dm < bm) { bm = dm; mate = m; }
+                }
+              }
+              if (mate && bm < 190 && Math.random() < 0.35) {
+                const ang = Math.atan2(mate.y - ball.y, mate.x - ball.x) + (Math.random() - 0.5) * 0.12;
+                ball.vx = Math.cos(ang) * 6.2;
+                ball.vy = Math.sin(ang) * 6.2;
+                ball.x = p.x + Math.cos(ang) * 10;
+                ball.y = p.y + Math.sin(ang) * 10;
+                p.kickCD = 35;
+              } else {
+                const ang = Math.atan2(H / 2 - ball.y, oppGoalX - ball.x) + (Math.random() - 0.5) * 0.25;
+                ball.vx = Math.cos(ang) * 2.9;
+                ball.vy = Math.sin(ang) * 2.9;
+                ball.x = p.x + Math.cos(ang) * 10;
+                ball.y = p.y + Math.sin(ang) * 10;
+                p.kickCD = 8;
+              }
+            }
+          }
+        } else {
+          let tx = p.baseX + (ball.x - W / 2) * 0.32;
+          let ty = p.baseY + (ball.y - H / 2) * 0.22;
+          if (p.role === 'DEF') tx = p.baseX + (ball.x - W / 2) * 0.16;
+          const teamNear = chaser && Math.hypot(chaser.x - ball.x, chaser.y - ball.y) < 16;
+          if (p.role === 'FWD' && teamNear) tx += dir * 30;
+          tx = Math.max(F.x1 + 10, Math.min(F.x2 - 10, tx));
+          ty = Math.max(F.y1 + 10, Math.min(F.y2 - 10, ty));
+          moveToward(p, tx, ty, spd * 0.88, dt);
+        }
+      }
+    }
+
+    function updateControlled(dt) {
+      if (!controlled || goalTimer > 0) return;
+      const spd = roleSpeed[controlled.role] + 0.35;
+      if (pointerTarget) {
+        const dx = pointerTarget.x - controlled.x;
+        const dy = pointerTarget.y - controlled.y;
+        const len = Math.hypot(dx, dy);
+        if (len > 3) {
+          const step = Math.min(len, spd * dt);
+          controlled.x += (dx / len) * step;
+          controlled.y += (dy / len) * step;
+          clampPlayer(controlled);
+          if (Math.hypot(controlled.x - ball.x, controlled.y - ball.y) < 15) {
+            ball.x = Math.max(F.x1 + ball.r, Math.min(F.x2 - ball.r, controlled.x + (dx / len) * 9));
+            ball.y = Math.max(F.y1 + ball.r, Math.min(F.y2 - ball.r, controlled.y + (dy / len) * 9));
+            ball.vx = (dx / len) * 2.8;
+            ball.vy = (dy / len) * 2.8;
+          }
+        } else {
+          pointerTarget = null;
+        }
+      }
+    }
+
+    function separatePlayers() {
+      const all = teamA.concat(teamB);
+      for (let i = 0; i < all.length; i++) {
+        for (let j = i + 1; j < all.length; j++) {
+          const a = all[i], b = all[j];
+          const dx = b.x - a.x, dy = b.y - a.y;
+          const d = Math.hypot(dx, dy) || 0.001;
+          const minD = 13;
+          if (d < minD) {
+            const push = (minD - d) / 2;
+            const nx = dx / d, ny = dy / d;
+            a.x -= nx * push; a.y -= ny * push;
+            b.x += nx * push; b.y += ny * push;
+            clampPlayer(a); clampPlayer(b);
+          }
+        }
+      }
+    }
+
+    function goalScored(team) {
+      goalTimer = 85;
+      goalMsg = team === 'A' ? '⚽ گل برای تیم شما!' : '⚽ گل برای حریف!';
+      ball.vx = 0; ball.vy = 0;
+      updateScoreUI();
+    }
+
+    function checkBallBounds() {
+      if (goalTimer > 0) return;
+      if (ball.y < F.y1 + ball.r) { ball.y = F.y1 + ball.r; ball.vy = -ball.vy * 0.65; }
+      if (ball.y > F.y2 - ball.r) { ball.y = F.y2 - ball.r; ball.vy = -ball.vy * 0.65; }
+
+      if (ball.x < F.x1 + ball.r) {
+        if (ball.y > GT + 2 && ball.y < GB - 2 && ball.vx < 0) {
+          scoreB++; goalScored('B');
+        } else {
+          ball.x = F.x1 + ball.r; ball.vx = -ball.vx * 0.65;
+        }
+      }
+      if (ball.x > F.x2 - ball.r) {
+        if (ball.y > GT + 2 && ball.y < GB - 2 && ball.vx > 0) {
+          scoreA++; goalScored('A');
+        } else {
+          ball.x = F.x2 - ball.r; ball.vx = -ball.vx * 0.65;
+        }
+      }
+    }
+
+    function drawPitch() {
+      ctx.fillStyle = '#0b6623';
+      ctx.fillRect(0, 0, W, H);
+      for (let i = 0; i < 10; i++) {
+        ctx.fillStyle = i % 2 === 0 ? '#0e7a2a' : '#0b6623';
+        ctx.fillRect(0, i * H / 10, W, H / 10);
+      }
+      ctx.strokeStyle = 'rgba(255,255,255,0.78)';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(F.x1, F.y1, F.x2 - F.x1, F.y2 - F.y1);
+      ctx.beginPath(); ctx.moveTo(W / 2, F.y1); ctx.lineTo(W / 2, F.y2); ctx.stroke();
+      ctx.beginPath(); ctx.arc(W / 2, H / 2, 34, 0, Math.PI * 2); ctx.stroke();
+
+      const boxW = 62, boxH = 150;
+      ctx.strokeRect(F.x1, H / 2 - boxH / 2, boxW, boxH);
+      ctx.strokeRect(F.x2 - boxW, H / 2 - boxH / 2, boxW, boxH);
+
+      // دروازه‌ها
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(F.x1, GT); ctx.lineTo(F.x1 - 11, GT);
+      ctx.lineTo(F.x1 - 11, GB); ctx.lineTo(F.x1, GB);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(F.x2, GT); ctx.lineTo(F.x2 + 11, GT);
+      ctx.lineTo(F.x2 + 11, GB); ctx.lineTo(F.x2, GB);
+      ctx.stroke();
+
+      // تور
+      ctx.strokeStyle = 'rgba(255,255,255,0.35)';
+      ctx.lineWidth = 1;
+      for (let y = GT + 8; y < GB; y += 8) {
+        ctx.beginPath(); ctx.moveTo(F.x1 - 11, y); ctx.lineTo(F.x1, y); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(F.x2, y); ctx.lineTo(F.x2 + 11, y); ctx.stroke();
+      }
+    }
+
+    function drawPlayer(p) {
+      const isA = p.team === 'A';
+      const color = p.role === 'GK'
+        ? (isA ? '#fde047' : '#bef264')
+        : (isA ? '#38bdf8' : '#ef4444');
+      ctx.save();
+      ctx.fillStyle = 'rgba(0,0,0,0.3)';
+      ctx.beginPath(); ctx.ellipse(p.x, p.y + 6, 7, 3, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = color;
+      ctx.beginPath(); ctx.arc(p.x, p.y, 7, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = 'rgba(0,0,0,0.55)'; ctx.lineWidth = 1.2; ctx.stroke();
+      ctx.fillStyle = 'rgba(255,255,255,0.35)';
+      ctx.beginPath(); ctx.arc(p.x - 2, p.y - 2, 2, 0, Math.PI * 2); ctx.fill();
+      if (p === controlled) {
+        ctx.strokeStyle = '#fde047';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.arc(p.x, p.y, 10.5, 0, Math.PI * 2); ctx.stroke();
+        ctx.fillStyle = '#fde047';
+        ctx.beginPath();
+        ctx.moveTo(p.x, p.y - 15);
+        ctx.lineTo(p.x - 4, p.y - 21);
+        ctx.lineTo(p.x + 4, p.y - 21);
+        ctx.closePath(); ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    function drawBall() {
+      ctx.save();
+      ctx.fillStyle = 'rgba(0,0,0,0.35)';
+      ctx.beginPath(); ctx.ellipse(ball.x, ball.y + 4, ball.r, ball.r * 0.45, 0, 0, Math.PI * 2); ctx.fill();
+      const g = ctx.createRadialGradient(ball.x - 1.5, ball.y - 1.5, 1, ball.x, ball.y, ball.r);
+      g.addColorStop(0, '#ffffff');
+      g.addColorStop(0.75, '#e2e8f0');
+      g.addColorStop(1, '#94a3b8');
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(ball.x, ball.y, ball.r, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#475569'; ctx.lineWidth = 0.8; ctx.stroke();
+      ctx.fillStyle = '#111827';
+      ctx.beginPath(); ctx.arc(ball.x, ball.y, ball.r * 0.34, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+
+    function render() {
+      drawPitch();
+      const all = teamA.concat(teamB).sort(function (a, b) { return a.y - b.y; });
+      all.forEach(drawPlayer);
+      drawBall();
+      if (goalMsg) {
+        ctx.save();
+        ctx.font = '900 22px Tahoma, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.strokeStyle = 'rgba(0,0,0,0.8)'; ctx.lineWidth = 5;
+        ctx.fillStyle = '#fde047';
+        ctx.strokeText(goalMsg, W / 2, H / 2 - 6);
+        ctx.fillText(goalMsg, W / 2, H / 2 - 6);
+        ctx.restore();
+      }
+      if (flashMsg) {
+        ctx.save();
+        ctx.font = '700 13px Tahoma, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = 'rgba(0,0,0,0.55)';
+        ctx.fillRect(W / 2 - 90, H - 32, 180, 22);
+        ctx.fillStyle = '#fff';
+        ctx.fillText(flashMsg, W / 2, H - 16);
+        ctx.restore();
+      }
+    }
+
+    function frame(ts) {
+      if (!running) return;
+      raf = requestAnimationFrame(frame);
+      if (!lastTs) lastTs = ts;
+      let dt = (ts - lastTs) / 16.67;
+      lastTs = ts;
+      dt = Math.min(2.2, dt);
+
+      if (goalTimer > 0) {
+        goalTimer -= dt;
+        if (goalTimer <= 0) {
+          resetPositions();
+          goalMsg = '';
+        }
+      } else {
+        updateControlled(dt);
+        runTeamAI('A', dt);
+        runTeamAI('B', dt);
+        separatePlayers();
+
+        ball.x += ball.vx * dt;
+        ball.y += ball.vy * dt;
+        const fr = Math.pow(0.985, dt);
+        ball.vx *= fr; ball.vy *= fr;
+        if (Math.abs(ball.vx) < 0.02) ball.vx = 0;
+        if (Math.abs(ball.vy) < 0.02) ball.vy = 0;
+        checkBallBounds();
+      }
+
+      if (flashTimer > 0) {
+        flashTimer -= dt;
+        if (flashTimer <= 0) flashMsg = '';
+      }
+      render();
+    }
+
+    // ورودی لمسی/ماوس
+    let pointerActive = false;
+    function toLogical(e) {
+      const rect = canvas.getBoundingClientRect();
+      return {
+        x: (e.clientX - rect.left) * (W / rect.width),
+        y: (e.clientY - rect.top) * (H / rect.height)
+      };
+    }
+    function onDown(e) {
+      e.preventDefault();
+      pointerActive = true;
+      pointerTarget = toLogical(e);
+    }
+    function onMove(e) {
+      if (!pointerActive) return;
+      e.preventDefault();
+      pointerTarget = toLogical(e);
+    }
+    function onUp(e) {
+      pointerActive = false;
+    }
+    canvas.addEventListener('pointerdown', onDown, { passive: false });
+    canvas.addEventListener('pointermove', onMove, { passive: false });
+    canvas.addEventListener('pointerup', onUp);
+    canvas.addEventListener('pointercancel', onUp);
+    canvas.addEventListener('pointerleave', onUp);
+
+    document.querySelectorAll('.f11-role-btn').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        userRole = btn.dataset.role;
+        pickControlled();
+      });
+    });
+
+    const shootBtn = document.getElementById('f11Shoot');
+    const passBtn = document.getElementById('f11Pass');
+    const resetBtn = document.getElementById('f11Reset');
+
+    function userShoot() {
+      if (!controlled || goalTimer > 0) return;
+      if (Math.hypot(controlled.x - ball.x, controlled.y - ball.y) > 24) {
+        flashMsg = 'برای شوت باید نزدیک توپ باشی';
+        flashTimer = 70;
+        return;
+      }
+      const targetY = H / 2 + (Math.random() - 0.5) * 52;
+      const ang = Math.atan2(targetY - ball.y, F.x2 - ball.x);
+      ball.vx = Math.cos(ang) * 8.5;
+      ball.vy = Math.sin(ang) * 8.5;
+      ball.x = controlled.x + Math.cos(ang) * 11;
+      ball.y = controlled.y + Math.sin(ang) * 11;
+      controlled.kickCD = 25;
+      flashMsg = 'شوت! ⚽'; flashTimer = 40;
+    }
+    function userPass() {
+      if (!controlled || goalTimer > 0) return;
+      if (Math.hypot(controlled.x - ball.x, controlled.y - ball.y) > 24) {
+        flashMsg = 'برای پاس باید نزدیک توپ باشی';
+        flashTimer = 70;
+        return;
+      }
+      let mate = null, bd = 1e9;
+      for (const m of teamA) {
+        if (m === controlled) continue;
+        const d = Math.hypot(m.x - controlled.x, m.y - controlled.y);
+        if (d > 15 && d < bd) { bd = d; mate = m; }
+      }
+      if (!mate) return;
+      const ang = Math.atan2(mate.y - ball.y, mate.x - ball.x);
+      ball.vx = Math.cos(ang) * 6.5;
+      ball.vy = Math.sin(ang) * 6.5;
+      ball.x = controlled.x + Math.cos(ang) * 11;
+      ball.y = controlled.y + Math.sin(ang) * 11;
+      controlled.kickCD = 25;
+      flashMsg = 'پاس!'; flashTimer = 40;
+    }
+
+    shootBtn.addEventListener('click', function (e) { e.preventDefault(); userShoot(); });
+    passBtn.addEventListener('click', function (e) { e.preventDefault(); userPass(); });
+    resetBtn.addEventListener('click', function () {
+      scoreA = 0; scoreB = 0;
+      updateScoreUI();
+      goalTimer = 0; goalMsg = '';
+      resetPositions();
+    });
+
+    updateScoreUI();
+    resetPositions();
+    running = true;
+    raf = requestAnimationFrame(frame);
+
+    window.__f11Cleanup = function () {
+      running = false;
+      if (raf) cancelAnimationFrame(raf);
+      raf = null;
+    };
+    window.activeGameCleanup = window.__f11Cleanup;
+  }
+})();
+</script>/body>
 </html>
