@@ -5283,5 +5283,1193 @@ d.innerHTML=defs+`<div class="yz-row"><div class="yz-it yz-back">${whole}</div><
       top: 64px !important;
     }
   }
-</style>/body>
+</style><script id="betterFootballOverride">
+(function () {
+  if (window.__betterFootballLoaded) return;
+  window.__betterFootballLoaded = true;
+
+  window.addEventListener('click', function (e) {
+    const card = e.target.closest('.game-card');
+    if (!card) return;
+    const txt = (card.textContent || '').toLowerCase();
+    if (!txt.includes('فوتبال')) return;
+
+    e.preventDefault();
+    e.stopPropagation();
+    e.stopImmediatePropagation();
+
+    const overlay = document.getElementById('mhaGameOverlay');
+    const titleEl = document.getElementById('mhaGTitle');
+    const bodyEl = document.getElementById('mhaGBody');
+    if (!overlay || !bodyEl) return;
+
+    overlay.classList.add('show');
+    document.body.style.overflow = 'hidden';
+    titleEl.textContent = 'بازی فوتبال (پنالتی)';
+
+    bodyEl.innerHTML = `
+      <div style="margin-bottom:8px; font-weight:700;">
+        گل: <span id="bfScore">0</span> از ۵ | ضربه: <span id="bfShots">0</span>/۵
+      </div>
+      <canvas id="bfCanvas" width="360" height="270"
+        style="width:100%; max-width:360px; border-radius:14px; display:block; margin:0 auto; touch-action:manipulation; cursor:pointer;"></canvas>
+      <div style="margin-top:8px; font-size:.85rem; opacity:.85;">
+        روی هر نقطه از دروازه بزن تا شوت کنی ⚽
+      </div>
+      <button class="mha-btn" id="bfResetBtn">شروع دوباره</button>
+    `;
+
+    const canvas = document.getElementById('bfCanvas');
+    const ctx = canvas.getContext('2d');
+    const scoreEl = document.getElementById('bfScore');
+    const shotsEl = document.getElementById('bfShots');
+    const resetBtn = document.getElementById('bfResetBtn');
+
+    const W = canvas.width;
+    const H = canvas.height;
+
+    let score = 0;
+    let shots = 0;
+    let shotActive = false;
+    let finished = false;
+
+    // مختصات دروازه
+    const goal = { x: 55, y: 42, w: 250, h: 105 };
+
+    // توپ
+    let ball = {
+      x: W / 2, y: H - 38, r: 11,
+      sx: W / 2, sy: H - 38,
+      tx: W / 2, ty: H - 38,
+      t: 0, flying: false, rot: 0
+    };
+
+    // دروازه‌بان
+    let keeper = {
+      x: W / 2, y: goal.y + goal.h - 18,
+      targetX: W / 2,
+      diveDir: 0, // -1 چپ، 1 راست
+      diving: false, diveT: 0
+    };
+
+    let netShake = 0;
+    let msg = '';
+    let msgTimer = 0;
+
+    function resetGame() {
+      score = 0; shots = 0; shotActive = false; finished = false;
+      ball.x = W / 2; ball.y = H - 38;
+      ball.tx = ball.x; ball.ty = ball.y; ball.t = 0; ball.flying = false;
+      keeper.x = W / 2; keeper.targetX = W / 2;
+      keeper.diving = false; keeper.diveT = 0; keeper.diveDir = 0;
+      netShake = 0; msg = ''; msgTimer = 0;
+      scoreEl.textContent = '0';
+      shotsEl.textContent = '0';
+      draw();
+    }
+
+    function drawKeeper(kx, ky, diveOffset, diving) {
+      ctx.save();
+      ctx.translate(kx, ky);
+
+      // اگر شیرجه می‌رود، بدنش را کج و کشیده می‌کند
+      if (diving) {
+        const dir = diveOffset >= 0 ? 1 : -1;
+        ctx.rotate(dir * 0.55 * Math.min(1, keeper.diveT * 1.5));
+        ctx.scale(1 + Math.min(0.35, keeper.diveT * 0.4), 1 - Math.min(0.2, keeper.diveT * 0.25));
+      }
+
+      // سایه
+      ctx.fillStyle = 'rgba(0,0,0,0.28)';
+      ctx.beginPath();
+      ctx.ellipse(0, 22, 18, 5, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // پاها (شورت و جوراب)
+      ctx.fillStyle = '#1f2937'; // شورت
+      ctx.fillRect(-9, 2, 7, 11);
+      ctx.fillRect(2, 2, 7, 11);
+      ctx.fillStyle = '#f9fafb'; // جوراب
+      ctx.fillRect(-9, 12, 7, 7);
+      ctx.fillRect(2, 12, 7, 7);
+      // کفش
+      ctx.fillStyle = '#111827';
+      ctx.fillRect(-10, 18, 8, 4);
+      ctx.fillRect(2, 18, 8, 4);
+
+      // دست‌ها / آستین‌ها
+      ctx.fillStyle = '#facc15'; // لباس زرد دروازه‌بان
+      ctx.beginPath();
+      ctx.roundRect(-17, -9, 34, 15, 6);
+      ctx.fill();
+      // نوار تیره روی لباس
+      ctx.fillStyle = '#111827';
+      ctx.fillRect(-3, -9, 6, 15);
+
+      // دستکش‌ها
+      ctx.fillStyle = '#fb923c';
+      ctx.beginPath();
+      ctx.arc(-20, -3, 5, 0, Math.PI * 2);
+      ctx.arc(20, -3, 5, 0, Math.PI * 2);
+      ctx.fill();
+
+      // سر
+      ctx.fillStyle = '#f2c49b';
+      ctx.beginPath();
+      ctx.arc(0, -18, 9, 0, Math.PI * 2);
+      ctx.fill();
+
+      // مو
+      ctx.fillStyle = '#3b2314';
+      ctx.beginPath();
+      ctx.arc(0, -21, 9, Math.PI, Math.PI * 2);
+      ctx.fill();
+
+      // چشم‌ها
+      ctx.fillStyle = '#111';
+      ctx.beginPath();
+      ctx.arc(-3, -18, 1.3, 0, Math.PI * 2);
+      ctx.arc(3, -18, 1.3, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.restore();
+    }
+
+    function drawNet() {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(255,255,255,0.28)';
+      ctx.lineWidth = 1;
+      const shakeX = netShake > 0 ? Math.sin(Date.now() / 25) * 2.5 * netShake : 0;
+
+      // خطوط عمودی تور
+      for (let x = goal.x + 12; x < goal.x + goal.w; x += 18) {
+        ctx.beginPath();
+        ctx.moveTo(x, goal.y);
+        ctx.lineTo(x + shakeX, goal.y + goal.h);
+        ctx.stroke();
+      }
+      // خطوط افقی تور
+      for (let y = goal.y + 14; y < goal.y + goal.h; y += 18) {
+        ctx.beginPath();
+        ctx.moveTo(goal.x, y);
+        ctx.lineTo(goal.x + goal.w, y + shakeX * 0.5);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    function drawGoalFrame() {
+      ctx.save();
+      ctx.strokeStyle = '#f8fafc';
+      ctx.lineWidth = 7;
+      ctx.lineCap = 'round';
+      // تیرک چپ، راست و بالا
+      ctx.beginPath();
+      ctx.moveTo(goal.x, goal.y + goal.h);
+      ctx.lineTo(goal.x, goal.y);
+      ctx.lineTo(goal.x + goal.w, goal.y);
+      ctx.lineTo(goal.x + goal.w, goal.y + goal.h);
+      ctx.stroke();
+
+      // سایه زیر تیرک
+      ctx.strokeStyle = 'rgba(0,0,0,0.25)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(goal.x + 4, goal.y + goal.h);
+      ctx.lineTo(goal.x + 4, goal.y + 4);
+      ctx.lineTo(goal.x + goal.w - 4, goal.y + 4);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawBall() {
+      ctx.save();
+      ctx.translate(ball.x, ball.y);
+      ctx.rotate(ball.rot);
+
+      // سایه
+      ctx.fillStyle = 'rgba(0,0,0,0.3)';
+      ctx.beginPath();
+      ctx.ellipse(0, 6, ball.r * 0.9, ball.r * 0.4, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // بدنه توپ
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(0, 0, ball.r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+
+      // لکه‌های مشکی توپ
+      ctx.fillStyle = '#111827';
+      ctx.beginPath();
+      ctx.arc(0, 0, ball.r * 0.34, 0, Math.PI * 2);
+      ctx.fill();
+      for (let i = 0; i < 5; i++) {
+        const a = (i / 5) * Math.PI * 2;
+        const px = Math.cos(a) * ball.r * 0.72;
+        const py = Math.sin(a) * ball.r * 0.72;
+        ctx.beginPath();
+        ctx.arc(px, py, ball.r * 0.18, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    function draw() {
+      // آسمان / پس‌زمینه شبانه یا روز
+      const grad = ctx.createLinearGradient(0, 0, 0, H);
+      grad.addColorStop(0, '#0b2d4d');
+      grad.addColorStop(0.45, '#14532d');
+      grad.addColorStop(1, '#166534');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, W, H);
+
+      // چمن راه‌راه
+      const stripeW = 45;
+      for (let i = 0; i < W; i += stripeW) {
+        ctx.fillStyle = (Math.floor(i / stripeW) % 2 === 0) ? '#15803d' : '#166534';
+        ctx.fillRect(i, goal.y + goal.h - 5, stripeW, H - (goal.y + goal.h - 5));
+      }
+      // خط محوطه جریمه
+      ctx.strokeStyle = 'rgba(255,255,255,0.45)';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(goal.x - 15, goal.y - 8, goal.w + 30, goal.h + 26);
+
+      // تور و دروازه
+      drawNet();
+      drawGoalFrame();
+
+      // دروازه‌بان
+      let kx = keeper.x;
+      if (keeper.diving) {
+        kx += keeper.diveDir * 42 * Math.min(1, keeper.diveT);
+      }
+      drawKeeper(kx, keeper.y, keeper.diveDir, keeper.diving);
+
+      // توپ
+      drawBall();
+
+      // پیام گل / سیو
+      if (msg) {
+        ctx.save();
+        ctx.font = 'bold 26px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = msg.includes('گل') ? '#fde047' : '#fca5a5';
+        ctx.strokeStyle = 'rgba(0,0,0,0.7)';
+        ctx.lineWidth = 4;
+        ctx.strokeText(msg, W / 2, H / 2 - 35);
+        ctx.fillText(msg, W / 2, H / 2 - 35);
+        ctx.restore();
+      }
+    }
+
+    function shoot(clickX, clickY) {
+      if (shotActive || finished) return;
+
+      // اگر بیرون از محدوده دروازه زد، به سمت نزدیک‌ترین نقطه کادر ببر
+      const tx = Math.max(goal.x + 8, Math.min(goal.x + goal.w - 8, clickX));
+      const ty = Math.max(goal.y + 12, Math.min(goal.y + goal.h - 8, clickY));
+
+      shots++;
+      shotsEl.textContent = shots;
+      shotActive = true;
+
+      // تصمیم دروازه‌بان: گاهی به سمت توپ شیرجه می‌زند، گاهی اشتباه
+      const keeperCenter = W / 2;
+      let diveChance = Math.random() < 0.55; // ۵۵٪ شانس سیو
+      let targetKeeperX = keeperCenter;
+      if (diveChance) {
+        // با کمی خطا به سمت توپ شیرجه می‌زند
+        const offsetError = (Math.random() - 0.5) * 70;
+        targetKeeperX = Math.max(goal.x + 28, Math.min(goal.x + goal.w - 28, tx + offsetError));
+      } else {
+        // اشتباه می‌رود سمت مخالف
+        targetKeeperX = tx > keeperCenter
+          ? Math.max(goal.x + 30, keeperCenter - 75)
+          : Math.min(goal.x + goal.w - 30, keeperCenter + 75);
+      }
+
+      keeper.targetX = targetKeeperX;
+      keeper.diving = true;
+      keeper.diveT = 0;
+      keeper.diveDir = targetKeeperX >= keeper.x ? 1 : -1;
+
+      // شروع پرواز توپ
+      ball.sx = ball.x; ball.sy = ball.y;
+      ball.tx = tx; ball.ty = ty;
+      ball.t = 0;
+      ball.flying = true;
+
+      msg = '';
+      msgTimer = 0;
+    }
+
+    function finishShot(isGoal) {
+      shotActive = false;
+      ball.flying = false;
+      ball.x = W / 2;
+      ball.y = H - 38;
+      ball.rot = 0;
+
+      if (isGoal) {
+        score++;
+        scoreEl.textContent = score;
+        msg = '⚽ گل!';
+        netShake = 1;
+      } else {
+        msg = 'سیو شد!';
+      }
+      msgTimer = 45; // حدود ۰.۷ ثانیه
+
+      if (shots >= 5) {
+        finished = true;
+        setTimeout(() => {
+          msg = `پایان! ${score} گل زدی`;
+          msgTimer = 99999;
+          draw();
+        }, 800);
+      }
+    }
+
+    let raf = null;
+    function loop() {
+      raf = requestAnimationFrame(loop);
+
+      // انیمیشن دروازه‌بان
+      if (keeper.diving) {
+        keeper.diveT += 0.08;
+        keeper.x += (keeper.targetX - keeper.x) * 0.16;
+        if (keeper.diveT > 1.4) keeper.diving = false;
+      }
+
+      // انیمیشن توپ
+      if (ball.flying) {
+        ball.t += 0.055;
+        if (ball.t >= 1) {
+          ball.t = 1;
+          ball.flying = false;
+
+          // بررسی گل شدن: آیا توپ در محدوده دروازه و دور از دست دروازه‌بان است؟
+          const kx = keeper.x;
+          const keeperReach = 26;
+          const insideGoal = ball.tx > goal.x + 6 && ball.tx < goal.x + goal.w - 6
+                          && ball.ty > goal.y + 8 && ball.ty < goal.y + goal.h - 4;
+          const saved = Math.abs(ball.tx - kx) < keeperReach && ball.ty > goal.y + 25;
+
+          finishShot(insideGoal && !saved);
+        } else {
+          const t = ball.t;
+          // مسیر قوسی
+          const arc = -Math.sin(t * Math.PI) * 28;
+          ball.x = ball.sx + (ball.tx - ball.sx) * t;
+          ball.y = ball.sy + (ball.ty - ball.sy) * t + arc;
+          ball.rot += 0.35;
+          const scale = 1 - t * 0.35; // دورتر که می‌شود کوچک‌تر
+          ball.r = 11 * scale;
+        }
+      }
+
+      if (netShake > 0) netShake -= 0.04;
+      if (msgTimer > 0) {
+        msgTimer--;
+        if (msgTimer === 0) msg = '';
+      }
+
+      draw();
+    }
+
+    canvas.addEventListener('pointerdown', function (e) {
+      const rect = canvas.getBoundingClientRect();
+      const x = (e.clientX - rect.left) * (W / rect.width);
+      const y = (e.clientY - rect.top) * (H / rect.height);
+      shoot(x, y);
+    });
+
+    resetBtn.addEventListener('click', resetGame);
+
+    window.activeGameCleanup = function () {
+      if (raf) cancelAnimationFrame(raf);
+      raf = null;
+    };
+
+    resetGame();
+    loop();
+  }, true);
+})();
+</script><style id="realKeeperHard2xStyle">
+  #bfStage {
+    position: relative;
+    width: 100%;
+    max-width: 360px;
+    margin: 0 auto;
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.55);
+    touch-action: manipulation;
+    user-select: none;
+  }
+  #bfCanvas {
+    width: 100%;
+    height: auto;
+    display: block;
+  }
+  #bfKeeperWrap {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 92px;
+    height: 145px;
+    transform-origin: 50% 54%;
+    pointer-events: none;
+    z-index: 2;
+    filter: drop-shadow(0 5px 6px rgba(0,0,0,0.45));
+    will-change: transform;
+  }
+  #bfKeeperWrap svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+    overflow: visible;
+  }
+  .bf-hard-badge {
+    display: inline-block;
+    background: linear-gradient(90deg, #ef4444, #f97316);
+    color: #fff;
+    font-weight: 800;
+    font-size: 0.76rem;
+    padding: 3px 10px;
+    border-radius: 999px;
+    margin-bottom: 6px;
+    box-shadow: 0 0 10px rgba(249,115,22,0.45);
+  }
+</style>
+
+<script id="realKeeperHard2xScript">
+(function () {
+  if (window.__realKeeperHard2x) return;
+  window.__realKeeperHard2x = true;
+
+  // ۱) تغییر نام متنی کارت فوتبال با «کشیده» تا اسکریپت‌های قدیمی جلوی بازی جدید را نگیرند
+  function hijackFootballCards() {
+    document.querySelectorAll('.game-card').forEach(function (card) {
+      if (card.dataset.mhaHardFootball === '1') return;
+      const raw = card.textContent || '';
+      if (raw.includes('فوتبال')) {
+        card.dataset.mhaHardFootball = '1';
+        const walker = document.createTreeWalker(card, NodeFilter.SHOW_TEXT);
+        let node;
+        while ((node = walker.nextNode())) {
+          if (node.nodeValue && node.nodeValue.includes('فوتبال')) {
+            // استفاده از کشیده (ـ) بین ف و و؛ ظاهرش دقیقاً مثل فوتبال است ولی متن دقیق «فوتبال» نیست
+            node.nodeValue = node.nodeValue.replace(/فوتبال/g, 'فـوتبال');
+          }
+        }
+      }
+    });
+  }
+  hijackFootballCards();
+  setTimeout(hijackFootballCards, 600);
+  const cardObserver = new MutationObserver(hijackFootballCards);
+  cardObserver.observe(document.body, { childList: true, subtree: true });
+
+  // ۲) ساخت صدای واقعی با Web Audio
+  let audioCtx = null;
+  function getAudio() {
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    }
+    if (audioCtx && audioCtx.state === 'suspended') {
+      audioCtx.resume().catch(function () {});
+    }
+    return audioCtx;
+  }
+
+  function playKickSound() {
+    const ctx = getAudio();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(160, now);
+    osc.frequency.exponentialRampToValueAtTime(45, now + 0.11);
+    gain.gain.setValueAtTime(0.55, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+    osc.connect(gain).connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.13);
+  }
+
+  function playSaveSound() {
+    const ctx = getAudio();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    // صدای برخورد دستکش
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(220, now);
+    osc.frequency.exponentialRampToValueAtTime(90, now + 0.09);
+    gain.gain.setValueAtTime(0.45, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+    osc.connect(gain).connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.11);
+
+    // نویز برخورد
+    const buf = ctx.createBuffer(1, ctx.sampleRate * 0.08, ctx.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / data.length);
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.value = 1200;
+    const ng = ctx.createGain();
+    ng.gain.value = 0.4;
+    src.connect(bp).connect(ng).connect(ctx.destination);
+    src.start(now);
+  }
+
+  function playPostSound() {
+    const ctx = getAudio();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'square';
+    osc.frequency.setValueAtTime(880, now);
+    osc.frequency.exponentialRampToValueAtTime(440, now + 0.14);
+    gain.gain.setValueAtTime(0.28, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+    osc.connect(gain).connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.19);
+  }
+
+  function playGoalSound() {
+    const ctx = getAudio();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    // صدای تور + هیاهوی ملایم تماشاگران
+    const buf = ctx.createBuffer(1, ctx.sampleRate * 0.7, ctx.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < data.length; i++) {
+      const env = Math.sin((i / data.length) * Math.PI);
+      data[i] = (Math.random() * 2 - 1) * env * 0.35;
+    }
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    const lp = ctx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.value = 950;
+    const g = ctx.createGain();
+    g.gain.value = 0.45;
+    src.connect(lp).connect(g).connect(ctx.destination);
+    src.start(now);
+  }
+
+  // ۳) SVG دروازه‌بان واقعی با جزئیات کامل
+  function getKeeperSVG() {
+    return `
+    <svg viewBox="0 0 140 220" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <radialGradient id="rkSkin" cx="45%" cy="35%" r="65%">
+          <stop offset="0%" stop-color="#ffe3c8"/>
+          <stop offset="55%" stop-color="#f0b88b"/>
+          <stop offset="100%" stop-color="#bd7d50"/>
+        </radialGradient>
+        <linearGradient id="rkJersey" x1="0" y1="0" x2="1" y2="0.8">
+          <stop offset="0%" stop-color="#fef08a"/>
+          <stop offset="40%" stop-color="#facc15"/>
+          <stop offset="78%" stop-color="#ca8a04"/>
+          <stop offset="100%" stop-color="#854d0e"/>
+        </linearGradient>
+        <linearGradient id="rkJerseyDark" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#1e293b"/>
+          <stop offset="100%" stop-color="#0f172a"/>
+        </linearGradient>
+        <linearGradient id="rkShorts" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#334155"/>
+          <stop offset="55%" stop-color="#1e293b"/>
+          <stop offset="100%" stop-color="#090d16"/>
+        </linearGradient>
+        <linearGradient id="rkSock" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stop-color="#ffffff"/>
+          <stop offset="65%" stop-color="#e2e8f0"/>
+          <stop offset="100%" stop-color="#94a3b8"/>
+        </linearGradient>
+        <linearGradient id="rkBoot" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#374151"/>
+          <stop offset="55%" stop-color="#111827"/>
+          <stop offset="100%" stop-color="#030712"/>
+        </linearGradient>
+        <radialGradient id="rkGlove" cx="35%" cy="30%" r="70%">
+          <stop offset="0%" stop-color="#ffffff"/>
+          <stop offset="55%" stop-color="#f1f5f9"/>
+          <stop offset="100%" stop-color="#94a3b8"/>
+        </radialGradient>
+        <linearGradient id="rkGlovePalm" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#fdba74"/>
+          <stop offset="60%" stop-color="#f97316"/>
+          <stop offset="100%" stop-color="#c2410c"/>
+        </linearGradient>
+        <linearGradient id="rkHair" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#4a2f1b"/>
+          <stop offset="65%" stop-color="#2b190d"/>
+          <stop offset="100%" stop-color="#140b05"/>
+        </linearGradient>
+      </defs>
+
+      <!-- سایه روی چمن -->
+      <ellipse cx="70" cy="208" rx="46" ry="9" fill="rgba(0,0,0,0.35)"/>
+
+      <!-- پای چپ (از دید بیننده) -->
+      <g>
+        <!-- ران و زانو -->
+        <path d="M55 128 Q44 148 44 166 L56 168 Q57 150 66 132 Z" fill="#e2e8f0"/>
+        <path d="M55 128 Q44 148 44 166 L50 167 Q51 150 60 132 Z" fill="#94a3b8" opacity="0.55"/>
+        <!-- جوراب ساق بلند -->
+        <path d="M44 164 Q41 180 36 194 L49 197 Q55 180 57 165 Z" fill="url(#rkSock)"/>
+        <!-- نوارهای زرد بالای جوراب -->
+        <path d="M44 166 L56 168 L55 174 L42 172 Z" fill="#facc15"/>
+        <path d="M42 178 L54 180 L53 183 L41 181 Z" fill="#1e293b"/>
+        <!-- کفش استوک‌دار -->
+        <path d="M32 193 Q27 197 28 203 L53 203 Q56 198 49 195 L36 192 Z" fill="url(#rkBoot)"/>
+        <path d="M30 202 L52 202 L51 205 L29 205 Z" fill="#f59e0b"/>
+        <!-- استوک‌ها -->
+        <circle cx="33" cy="205" r="1.6" fill="#fde047"/>
+        <circle cx="39" cy="205" r="1.6" fill="#fde047"/>
+        <circle cx="45" cy="205" r="1.6" fill="#fde047"/>
+        <circle cx="50" cy="205" r="1.6" fill="#fde047"/>
+      </g>
+
+      <!-- پای راست (از دید بیننده) -->
+      <g>
+        <path d="M85 128 Q96 148 96 166 L84 168 Q83 150 74 132 Z" fill="#e2e8f0"/>
+        <path d="M85 128 Q96 148 96 166 L90 167 Q89 150 80 132 Z" fill="#94a3b8" opacity="0.55"/>
+        <path d="M96 164 Q99 180 104 194 L91 197 Q85 180 83 165 Z" fill="url(#rkSock)"/>
+        <path d="M96 166 L84 168 L85 174 L98 172 Z" fill="#facc15"/>
+        <path d="M98 178 L86 180 L87 183 L99 181 Z" fill="#1e293b"/>
+        <path d="M108 193 Q113 197 112 203 L87 203 Q84 198 91 195 L104 192 Z" fill="url(#rkBoot)"/>
+        <path d="M110 202 L88 202 L89 205 L111 205 Z" fill="#f59e0b"/>
+        <circle cx="107" cy="205" r="1.6" fill="#fde047"/>
+        <circle cx="101" cy="205" r="1.6" fill="#fde047"/>
+        <circle cx="95" cy="205" r="1.6" fill="#fde047"/>
+        <circle cx="90" cy="205" r="1.6" fill="#fde047"/>
+      </g>
+
+      <!-- شورت ورزشی -->
+      <path d="M46 118 Q70 112 94 118 L99 146 Q85 152 72 142 Q70 138 68 142 Q55 152 41 146 Z" fill="url(#rkShorts)"/>
+      <!-- نوار کناری شورت -->
+      <path d="M46 118 L41 146 L45 147 L50 120 Z" fill="#facc15" opacity="0.9"/>
+      <path d="M94 118 L99 146 L95 147 L90 120 Z" fill="#facc15" opacity="0.9"/>
+
+      <!-- بالاتنه / پیراهن دروازه‌بانی -->
+      <path d="M44 72 Q70 64 96 72 L100 98 Q95 114 92 120 Q70 126 48 120 Q45 114 40 98 Z" fill="url(#rkJersey)"/>
+      <!-- یقه و نوارهای تیره روی سینه و شانه -->
+      <path d="M58 70 Q70 78 82 70 L78 66 Q70 72 62 66 Z" fill="url(#rkJerseyDark)"/>
+      <path d="M44 74 L52 72 L53 77 L42 81 Z" fill="#1e293b"/>
+      <path d="M96 74 L88 72 L87 77 L98 81 Z" fill="#1e293b"/>
+      <!-- سایه و چین‌های پیراهن -->
+      <path d="M68 80 Q70 100 69 122" stroke="#a16207" stroke-width="1.5" fill="none" opacity="0.4"/>
+      <path d="M52 96 Q60 104 64 118" stroke="#854d0e" stroke-width="1.4" fill="none" opacity="0.45"/>
+      <path d="M88 96 Q80 104 76 118" stroke="#854d0e" stroke-width="1.4" fill="none" opacity="0.45"/>
+      <!-- شماره ۱ روی پیراهن -->
+      <text x="70" y="103" text-anchor="middle" font-size="19" font-weight="900" fill="#1e293b" opacity="0.88" font-family="Arial, sans-serif">1</text>
+
+      <!-- بازوی چپ (آماده شیرجه) -->
+      <g>
+        <path d="M45 75 Q27 86 20 104 Q16 116 14 126 L25 129 Q30 115 35 105 Q42 93 52 84 Z" fill="url(#rkJersey)"/>
+        <path d="M21 104 Q16 116 14 126 L19 128 Q22 117 26 106 Z" fill="#ca8a04" opacity="0.5"/>
+        <!-- ساعد -->
+        <path d="M15 124 Q12 131 10 136 L22 140 Q24 133 25 127 Z" fill="url(#rkSkin)"/>
+        <!-- دستکش دروازه‌بانی چپ -->
+        <g transform="translate(16 142) rotate(-22)">
+          <path d="M-12 -8 Q-16 0 -15 10 Q-12 17 -2 18 Q8 18 12 10 Q14 2 10 -6 Q4 -12 -4 -10 Z" fill="url(#rkGlove)" stroke="#64748b" stroke-width="0.8"/>
+          <!-- کف دست نارنجی/چسبی -->
+          <path d="M-8 -2 Q-11 4 -9 11 Q-4 15 3 14 Q8 12 8 6 Q6 0 0 -2 Z" fill="url(#rkGlovePalm)" opacity="0.88"/>
+          <!-- انگشتان -->
+          <path d="M-12 -7 L-15 -15 L-10 -16 L-6 -9 Z" fill="url(#rkGlove)" stroke="#64748b" stroke-width="0.6"/>
+          <path d="M-6 -9 L-8 -18 L-3 -18 L-1 -10 Z" fill="url(#rkGlove)" stroke="#64748b" stroke-width="0.6"/>
+          <path d="M0 -10 L0 -19 L5 -18 L4 -9 Z" fill="url(#rkGlove)" stroke="#64748b" stroke-width="0.6"/>
+          <path d="M5 -8 L8 -16 L12 -14 L9 -6 Z" fill="url(#rkGlove)" stroke="#64748b" stroke-width="0.6"/>
+          <!-- مچ‌بند -->
+          <path d="M-11 13 Q0 18 11 11 L10 16 Q0 21 -10 17 Z" fill="#1e293b"/>
+        </g>
+      </g>
+
+      <!-- بازوی راست (آماده شیرجه) -->
+      <g>
+        <path d="M95 75 Q113 86 120 104 Q124 116 126 126 L115 129 Q110 115 105 105 Q98 93 88 84 Z" fill="url(#rkJersey)"/>
+        <path d="M119 104 Q124 116 126 126 L121 128 Q118 117 114 106 Z" fill="#ca8a04" opacity="0.5"/>
+        <path d="M125 124 Q128 131 130 136 L118 140 Q116 133 115 127 Z" fill="url(#rkSkin)"/>
+        <!-- دستکش دروازه‌بانی راست -->
+        <g transform="translate(124 142) rotate(22)">
+          <path d="M-10 -10 Q-14 -2 -12 10 Q-8 18 2 18 Q12 17 15 10 Q16 0 12 -8 Q4 -12 -4 -10 Z" fill="url(#rkGlove)" stroke="#64748b" stroke-width="0.8"/>
+          <path d="M-8 -2 Q-8 6 -3 12 Q4 15 9 11 Q11 4 8 -2 Q2 -6 -4 -4 Z" fill="url(#rkGlovePalm)" opacity="0.88"/>
+          <!-- انگشتان -->
+          <path d="M-10 -7 L-7 -16 L-2 -16 L-4 -8 Z" fill="url(#rkGlove)" stroke="#64748b" stroke-width="0.6"/>
+          <path d="M-4 -8 L-2 -18 L3 -18 L2 -9 Z" fill="url(#rkGlove)" stroke="#64748b" stroke-width="0.6"/>
+          <path d="M2 -9 L5 -19 L9 -17 L7 -8 Z" fill="url(#rkGlove)" stroke="#64748b" stroke-width="0.6"/>
+          <path d="M7 -7 L11 -15 L15 -13 L11 -5 Z" fill="url(#rkGlove)" stroke="#64748b" stroke-width="0.6"/>
+          <path d="M-11 11 Q0 18 11 13 L10 17 Q0 21 -10 16 Z" fill="#1e293b"/>
+        </g>
+      </g>
+
+      <!-- گردن و سر واقعی -->
+      <g>
+        <!-- گردن -->
+        <path d="M62 60 L78 60 L80 72 Q70 76 60 72 Z" fill="url(#rkSkin)"/>
+        <path d="M64 66 Q70 72 76 66 L76 72 Q70 75 64 72 Z" fill="#a8683c" opacity="0.45"/>
+        <!-- گوش‌ها -->
+        <ellipse cx="53" cy="47" rx="4" ry="6.5" fill="url(#rkSkin)" stroke="#bd7d50" stroke-width="0.7"/>
+        <ellipse cx="87" cy="47" rx="4" ry="6.5" fill="url(#rkSkin)" stroke="#bd7d50" stroke-width="0.7"/>
+        <!-- شکل سر و فک -->
+        <path d="M54 38 Q54 22 70 21 Q86 22 86 38 Q86 56 79 62 Q70 67 61 62 Q54 56 54 38 Z" fill="url(#rkSkin)"/>
+        <!-- سایه زیر گونه و فک -->
+        <path d="M58 54 Q70 63 82 54 Q78 62 70 64 Q62 62 58 54 Z" fill="#a8683c" opacity="0.35"/>
+        <!-- موی سر با حالت طبیعی -->
+        <path d="M52 38 Q50 23 61 18 Q70 14 79 18 Q90 23 88 38 Q85 29 79 27 Q73 25 69 28 Q64 24 58 28 Q54 31 52 38 Z" fill="url(#rkHair)"/>
+        <path d="M60 20 Q70 15 80 20 Q74 19 70 21 Q66 19 60 20 Z" fill="#6b4423" opacity="0.65"/>
+        <!-- ابروها -->
+        <path d="M59 40 Q63 38 67 40" stroke="#2b190d" stroke-width="2" fill="none" stroke-linecap="round"/>
+        <path d="M73 40 Q77 38 81 40" stroke="#2b190d" stroke-width="2" fill="none" stroke-linecap="round"/>
+        <!-- چشم‌ها (با تمرکز) -->
+        <ellipse cx="63" cy="44" rx="3.2" ry="2.2" fill="#ffffff"/>
+        <circle cx="63.8" cy="44" r="1.5" fill="#1e293b"/>
+        <circle cx="63.3" cy="43.5" r="0.5" fill="#ffffff"/>
+        <ellipse cx="77" cy="44" rx="3.2" ry="2.2" fill="#ffffff"/>
+        <circle cx="76.2" cy="44" r="1.5" fill="#1e293b"/>
+        <circle cx="75.7" cy="43.5" r="0.5" fill="#ffffff"/>
+        <!-- بینی -->
+        <path d="M70 45 L69 51 Q70 53 72 51" stroke="#a8683c" stroke-width="1.2" fill="none" stroke-linecap="round"/>
+        <!-- دهان جدی -->
+        <path d="M65 57 Q70 55.5 75 57" stroke="#7c3f24" stroke-width="1.4" fill="none" stroke-linecap="round"/>
+      </g>
+    </svg>`;
+  }
+
+  // ۴) گوش دادن به کلیک کارت فوتبال (به لطف کشیده ـ در متن، کدهای قبلی رد می‌شوند)
+  window.addEventListener('click', function (e) {
+    const card = e.target.closest('.game-card');
+    if (!card || card.dataset.mhaHardFootball !== '1') return;
+
+    e.preventDefault();
+    e.stopPropagation();
+    e.stopImmediatePropagation();
+
+    const overlay = document.getElementById('mhaGameOverlay');
+    const titleEl = document.getElementById('mhaGTitle');
+    const bodyEl = document.getElementById('mhaGBody');
+    if (!overlay || !bodyEl) return;
+
+    overlay.classList.add('show');
+    document.body.style.overflow = 'hidden';
+    titleEl.textContent = 'بازی فوتبال (پنالتی - سختی ۲ برابر)';
+
+    bodyEl.innerHTML = `
+      <div class="bf-hard-badge">🔥 درجه سختی: ۲ برابر</div>
+      <div style="margin-bottom:6px; font-weight:700;">
+        گل: <span id="bfScore">0</span> از ۵ | ضربه: <span id="bfShots">0</span>/۵
+      </div>
+      <div id="bfStage">
+        <canvas id="bfCanvas" width="360" height="270"></canvas>
+        <div id="bfKeeperWrap">${getKeeperSVG()}</div>
+      </div>
+      <div style="margin-top:8px; font-size:.84rem; opacity:.88;">
+        روی گوشه‌های دروازه بزن تا شوت کنی ⚽ (دروازه‌بان خیلی سریع و باهوش شده!)
+      </div>
+      <button class="mha-btn" id="bfResetBtn">شروع دوباره</button>
+    `;
+
+    const canvas = document.getElementById('bfCanvas');
+    const ctx = canvas.getContext('2d');
+    const keeperWrap = document.getElementById('bfKeeperWrap');
+    const scoreEl = document.getElementById('bfScore');
+    const shotsEl = document.getElementById('bfShots');
+    const resetBtn = document.getElementById('bfResetBtn');
+
+    const W = 360, H = 270;
+    const goal = { x: 55, y: 42, w: 250, h: 105 };
+
+    let score = 0, shots = 0, finished = false, shotActive = false;
+
+    const ball = {
+      x: W / 2, y: H - 42, r: 10.5,
+      sx: W / 2, sy: H - 42,
+      tx: W / 2, ty: H - 42,
+      t: 0, flying: false, rot: 0,
+      rebound: false, vx: 0, vy: 0
+    };
+
+    const keeper = {
+      x: W / 2,          // مرکز دروازه‌بان
+      homeX: W / 2,
+      targetX: W / 2,
+      y: goal.y + goal.h - 2,
+      diving: false,
+      diveT: 0,
+      diveDir: 0,        // -1 چپ، +1 راست
+      jumpY: 0
+    };
+
+    let netShake = 0;
+    let postHit = false;
+    let msg = '';
+    let msgTimer = 0;
+    let raf = null;
+
+    // موقعیت SVG دروازه‌بان نسبت به مختصات کانواس
+    const KW_W = 92, KW_H = 145;
+
+    function updateKeeperVisual() {
+      const baseLeft = keeper.x - KW_W / 2;
+      const baseTop = keeper.y - KW_H + 3;
+
+      // پیشرفت شیرجه
+      const diveProg = keeper.diving ? Math.min(1, keeper.diveT) : 0;
+      // زاویه چرخش بدن موقع شیرجه
+      const angle = keeper.diveDir * 76 * diveProg;
+      // کمی بالا پریدن موقع شیرجه
+      const lift = Math.sin(diveProg * Math.PI) * 14;
+      // کشش افقی ملایم
+      const scaleX = 1 + Math.sin(diveProg * Math.PI) * 0.12;
+
+      keeperWrap.style.transform =
+        `translate(${(baseLeft).toFixed(1)}px, ${(baseTop - lift).toFixed(1)}px) rotate(${angle.toFixed(1)}deg) scaleX(${scaleX.toFixed(2)})`;
+    }
+
+    function resetGame() {
+      score = 0; shots = 0; finished = false; shotActive = false;
+      ball.x = W / 2; ball.y = H - 42; ball.r = 10.5;
+      ball.tx = ball.x; ball.ty = ball.y;
+      ball.t = 0; ball.flying = false; ball.rebound = false; ball.rot = 0;
+      keeper.x = keeper.homeX; keeper.targetX = keeper.homeX;
+      keeper.diving = false; keeper.diveT = 0; keeper.diveDir = 0;
+      netShake = 0; postHit = false; msg = ''; msgTimer = 0;
+      scoreEl.textContent = '0';
+      shotsEl.textContent = '0';
+      updateKeeperVisual();
+      drawScene();
+    }
+
+    function drawBall() {
+      ctx.save();
+      ctx.translate(ball.x, ball.y);
+      ctx.rotate(ball.rot);
+
+      // سایه توپ
+      if (!ball.flying) {
+        ctx.fillStyle = 'rgba(0,0,0,0.35)';
+        ctx.beginPath();
+        ctx.ellipse(0, ball.r * 0.8, ball.r * 0.9, ball.r * 0.38, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // بدنه توپ
+      const g = ctx.createRadialGradient(-ball.r * 0.3, -ball.r * 0.35, 1, 0, 0, ball.r);
+      g.addColorStop(0, '#ffffff');
+      g.addColorStop(0.7, '#f1f5f9');
+      g.addColorStop(1, '#94a3b8');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(0, 0, ball.r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#475569';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+
+      // پنتاگون وسط و لکه‌های مشکی
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.arc(0, 0, ball.r * 0.32, 0, Math.PI * 2);
+      ctx.fill();
+      for (let i = 0; i < 5; i++) {
+        const a = (i / 5) * Math.PI * 2 + ball.rot * 0.2;
+        ctx.beginPath();
+        ctx.arc(Math.cos(a) * ball.r * 0.72, Math.sin(a) * ball.r * 0.72, ball.r * 0.17, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    function drawScene() {
+      // آسمان شب و نور استادیوم
+      const sky = ctx.createLinearGradient(0, 0, 0, H);
+      sky.addColorStop(0, '#07192e');
+      sky.addColorStop(0.42, '#0f3d2e');
+      sky.addColorStop(1, '#14532d');
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, W, H);
+
+      // نورافکن‌ها
+      const gl1 = ctx.createRadialGradient(60, 10, 2, 60, 10, 120);
+      gl1.addColorStop(0, 'rgba(255,255,230,0.22)');
+      gl1.addColorStop(1, 'rgba(255,255,230,0)');
+      ctx.fillStyle = gl1;
+      ctx.fillRect(0, 0, W, H);
+
+      // چمن راه‌راه
+      const stripeW = 42;
+      for (let x = 0; x < W; x += stripeW) {
+        ctx.fillStyle = (Math.floor(x / stripeW) % 2 === 0) ? '#15803d' : '#166534';
+        ctx.fillRect(x, goal.y + goal.h - 4, stripeW, H - (goal.y + goal.h - 4));
+      }
+
+      // خط محوطه جریمه و نقطه پنالتی
+      ctx.strokeStyle = 'rgba(255,255,255,0.48)';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(goal.x - 16, goal.y - 8, goal.w + 32, goal.h + 30);
+      ctx.beginPath();
+      ctx.arc(W / 2, H - 42, 3, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(255,255,255,0.75)';
+      ctx.fill();
+
+      // تور دروازه
+      ctx.save();
+      ctx.strokeStyle = 'rgba(255,255,255,0.28)';
+      ctx.lineWidth = 1;
+      const shakeX = netShake > 0 ? Math.sin(Date.now() / 22) * 3 * netShake : 0;
+      for (let x = goal.x + 12; x < goal.x + goal.w; x += 16) {
+        ctx.beginPath();
+        ctx.moveTo(x, goal.y);
+        ctx.lineTo(x + shakeX, goal.y + goal.h);
+        ctx.stroke();
+      }
+      for (let y = goal.y + 13; y < goal.y + goal.h; y += 16) {
+        ctx.beginPath();
+        ctx.moveTo(goal.x, y);
+        ctx.lineTo(goal.x + goal.w, y + shakeX * 0.5);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // تیرک دروازه
+      ctx.save();
+      ctx.strokeStyle = postHit ? '#fde047' : '#f8fafc';
+      ctx.lineWidth = 7;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(goal.x, goal.y + goal.h);
+      ctx.lineTo(goal.x, goal.y);
+      ctx.lineTo(goal.x + goal.w, goal.y);
+      ctx.lineTo(goal.x + goal.w, goal.y + goal.h);
+      ctx.stroke();
+      ctx.restore();
+
+      // توپ
+      drawBall();
+
+      // پیام وسط صفحه
+      if (msg) {
+        ctx.save();
+        ctx.font = '900 24px Tahoma, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.strokeStyle = 'rgba(0,0,0,0.78)';
+        ctx.lineWidth = 5;
+        ctx.fillStyle = msg.includes('گل') ? '#fde047' : (msg.includes('تیرک') ? '#fb923c' : '#fca5a5');
+        ctx.strokeText(msg, W / 2, 92);
+        ctx.fillText(msg, W / 2, 92);
+        ctx.restore();
+      }
+    }
+
+    function shoot(clickX, clickY) {
+      if (shotActive || finished) return;
+
+      // محدوده شوت داخل دروازه
+      const rawTx = Math.max(goal.x - 10, Math.min(goal.x + goal.w + 10, clickX));
+      const rawTy = Math.max(goal.y - 10, Math.min(goal.y + goal.h, clickY));
+
+      shots++;
+      shotsEl.textContent = shots;
+      shotActive = true;
+      msg = '';
+      msgTimer = 0;
+      postHit = false;
+
+      ball.sx = ball.x; ball.sy = ball.y;
+      ball.tx = Math.max(goal.x + 6, Math.min(goal.x + goal.w - 6, rawTx));
+      ball.ty = Math.max(goal.y + 6, Math.min(goal.y + goal.h - 4, rawTy));
+      ball.t = 0;
+      ball.flying = true;
+      ball.rebound = false;
+      playKickSound();
+
+      // ===== هوش و سختی ۲ برابر دروازه‌بان =====
+      // فاصله توپ از مرکز دروازه برای تشخیص زاویه
+      const distFromCenter = Math.abs(ball.tx - W / 2);
+      const isCornerShot = distFromCenter > 78 || ball.ty < goal.y + 28;
+
+      // شانس سیو: در شوت‌های معمولی ~94%، در شوت‌های گوشه ~82% (قبلاً 55% بود)
+      const saveRoll = Math.random();
+      const saveThreshold = isCornerShot ? 0.80 : 0.94;
+
+      let targetKeeperX;
+      if (saveRoll < saveThreshold) {
+        // دروازه‌بان باهوش: تقریباً دقیقاً مسیر توپ را می‌گیرد (خطای خیلی کم: ±14px)
+        const tinyError = (Math.random() - 0.5) * 28;
+        targetKeeperX = ball.tx + tinyError;
+      } else {
+        // اشتباه خیلی کم و نزدیک
+        const wrongSide = ball.tx >= W / 2 ? -1 : 1;
+        targetKeeperX = W / 2 + wrongSide * (18 + Math.random() * 22);
+      }
+
+      // محدود کردن به محدوده دروازه با برد کامل دستکش‌ها
+      targetKeeperX = Math.max(goal.x + 16, Math.min(goal.x + goal.w - 16, targetKeeperX));
+
+      keeper.targetX = targetKeeperX;
+      keeper.diving = true;
+      keeper.diveT = 0;
+      keeper.diveDir = targetKeeperX >= keeper.x ? 1 : -1;
+    }
+
+    function finishShot(outcome) {
+      // outcome: 'goal' | 'save' | 'post'
+      shotActive = false;
+      ball.flying = false;
+
+      if (outcome === 'goal') {
+        score++;
+        scoreEl.textContent = score;
+        msg = '⚽ گل شد!';
+        netShake = 1;
+        ball.rebound = true;
+        ball.vx = (ball.tx - W / 2) * 0.04 + (Math.random() - 0.5) * 2;
+        ball.vy = 3.5;
+        playGoalSound();
+      } else if (outcome === 'post') {
+        msg = '💥 خورد به تیرک!';
+        postHit = true;
+        ball.rebound = true;
+        ball.vx = ball.tx < W / 2 ? 4.2 : -4.2;
+        ball.vy = -2.2;
+        playPostSound();
+      } else {
+        msg = '🧤 سیو شد!';
+        ball.rebound = true;
+        const dir = ball.tx > keeper.x ? 1 : -1;
+        ball.vx = dir * (3.8 + Math.random() * 1.8);
+        ball.vy = -3.2;
+        playSaveSound();
+      }
+
+      msgTimer = 52;
+
+      if (shots >= 5) {
+        finished = true;
+        setTimeout(function () {
+          msg = `پایان! از ۵ ضربه ${score} گل زدی`;
+          msgTimer = 999999;
+          drawScene();
+        }, 900);
+      }
+    }
+
+    let lastTs = 0;
+    function loop(ts) {
+      raf = requestAnimationFrame(loop);
+      if (!lastTs) lastTs = ts;
+      const dt = Math.min(2.2, (ts - lastTs) / 16.67);
+      lastTs = ts;
+
+      // انیمیشن سریع دروازه‌بان (۲ برابر سریع‌تر از قبل: lerp 0.36)
+      if (keeper.diving) {
+        keeper.diveT += 0.095 * dt;
+        keeper.x += (keeper.targetX - keeper.x) * 0.36 * dt;
+        if (keeper.diveT >= 1.25) {
+          keeper.diving = false;
+        }
+      }
+
+      // پرواز توپ
+      if (ball.flying) {
+        ball.t += 0.072 * dt; // سریع‌تر از قبل
+        if (ball.t >= 1) {
+          const tx = ball.tx, ty = ball.ty;
+
+          // برخورد با تیرک یا تاج دروازه
+          const hitLeftPost = Math.abs(tx - goal.x) < 8 && ty > goal.y;
+          const hitRightPost = Math.abs(tx - (goal.x + goal.w)) < 8 && ty > goal.y;
+          const hitCrossbar = Math.abs(ty - goal.y) < 8 && tx >= goal.x && tx <= goal.x + goal.w;
+
+          // سیو دروازه‌بان: برد وسیع (دستکش‌ها) با سختی ۲ برابر
+          const keeperReachX = 42; // قبلاً 26 بود
+          const keeperReachY = 46;
+          const keeperHandX = keeper.x;
+          const keeperHandY = keeper.y - 38; // ارتفاع دست‌ها موقع شیرجه
+          const distKeeper = Math.hypot(tx - keeperHandX, (ty - keeperHandY) * 0.75);
+
+          const insideGoal = tx > goal.x + 7 && tx < goal.x + goal.w - 7 && ty > goal.y + 7 && ty < goal.y + goal.h - 2;
+          const saved = distKeeper < keeperReachX && ty > goal.y + 18;
+
+          if (hitLeftPost || hitRightPost || hitCrossbar) {
+            finishShot('post');
+          } else if (insideGoal && !saved) {
+            finishShot('goal');
+          } else {
+            finishShot('save');
+          }
+        } else {
+          const t = ball.t;
+          const arc = -Math.sin(t * Math.PI) * 26;
+          ball.x = ball.sx + (ball.tx - ball.sx) * t;
+          ball.y = ball.sy + (ball.ty - ball.sy) * t + arc;
+          ball.rot += 0.42 * dt;
+          ball.r = 10.5 * (1 - t * 0.34);
+        }
+      } else if (ball.rebound) {
+        // برگشت توپ بعد از سیو، گل یا تیرک
+        ball.x += ball.vx * dt;
+        ball.y += ball.vy * dt;
+        ball.vy += 0.18 * dt;
+        ball.rot += ball.vx * 0.04 * dt;
+        if (ball.y > H + 30 || ball.x < -30 || ball.x > W + 30) {
+          ball.rebound = false;
+          ball.x = W / 2;
+          ball.y = H - 42;
+          ball.r = 10.5;
+        }
+      } else if (shots < 5) {
+        // برگشتن دروازه‌بان به مرکز بین ضربه‌ها
+        keeper.x += (keeper.homeX - keeper.x) * 0.14 * dt;
+        keeper.diving = false;
+        keeper.diveT = 0;
+      }
+
+      if (netShake > 0) netShake = Math.max(0, netShake - 0.04 * dt);
+      if (msgTimer > 0 && msgTimer < 9999) {
+        msgTimer -= dt;
+        if (msgTimer <= 0) msg = '';
+      }
+
+      updateKeeperVisual();
+      drawScene();
+    }
+
+    canvas.addEventListener('pointerdown', function (e) {
+      const rect = canvas.getBoundingClientRect();
+      const x = (e.clientX - rect.left) * (W / rect.width);
+      const y = (e.clientY - rect.top) * (H / rect.height);
+      shoot(x, y);
+    });
+
+    resetBtn.addEventListener('click', resetGame);
+
+    window.activeGameCleanup = function () {
+      if (raf) cancelAnimationFrame(raf);
+      raf = null;
+    };
+
+    resetGame();
+    raf = requestAnimationFrame(loop);
+  }, true);
+})();
+</script>/body>
 </html>
