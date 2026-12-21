@@ -10603,5 +10603,66 @@ d.innerHTML=defs+`<div class="yz-row"><div class="yz-it yz-back">${whole}</div><
     subtree: true
   });
 })();
+</script><script id="mhaRestoreDozFootballScript">
+(function () {
+  function restoreGames() {
+    const grid = document.querySelector('.games-grid');
+    if (!grid) return;
+
+    // بررسی اینکه کارت‌های جدید از قبل وجود دارند یا نه
+    const titles = Array.from(grid.querySelectorAll('.mha-card-title')).map(el => el.textContent || '');
+    const hasNewDoz = titles.some(t => t.includes('دوز') && t.includes('فوق'));
+    const hasNewFoot = titles.some(t => t.includes('فوتبال') && t.includes('۱۱'));
+
+    if (hasNewDoz && hasNewFoot) return;
+
+    // ساخت کارت‌های موقت و پنهان تا اسکریپت اصلی دوباره آن‌ها را با بازی‌های جدید جایگزین کند
+    const dummyDoz = document.createElement('div');
+    dummyDoz.className = 'game-card';
+    dummyDoz.style.display = 'none';
+    dummyDoz.innerHTML = '<div class="game-thumb">❌⭕</div><div>دوز</div>';
+
+    const dummyFoot = document.createElement('div');
+    dummyFoot.className = 'game-card';
+    dummyFoot.style.display = 'none';
+    dummyFoot.innerHTML = '<div class="game-thumb">⚽</div><div>فوتبال</div>';
+
+    if (!hasNewDoz) grid.appendChild(dummyDoz);
+    if (!hasNewFoot) grid.appendChild(dummyFoot);
+
+    // اجرای مجدد اسکریپت اصلی بازی‌های جدید برای ساخت کارت‌های واقعی
+    const mainScript = document.getElementById('mhaUltraFinalScript');
+    if (mainScript) {
+      window.__mhaUltraFinalLoaded = false;
+      const clone = document.createElement('script');
+      clone.id = 'mhaUltraFinalScriptRerun';
+      clone.textContent = mainScript.textContent;
+      document.body.appendChild(clone);
+    }
+
+    // حذف کارت‌های موقت و مطمئن شدن از نمایش کارت‌های جدید
+    setTimeout(function () {
+      if (dummyDoz.parentNode) dummyDoz.remove();
+      if (dummyFoot.parentNode) dummyFoot.remove();
+
+      document.querySelectorAll('.mha-new-card').forEach(function (c) {
+        const wrap = c.closest('.mha-card-wrap');
+        if (wrap) {
+          wrap.classList.remove('mha-old-card-hidden');
+          wrap.style.display = 'flex';
+        }
+      });
+    }, 350);
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', restoreGames);
+  } else {
+    restoreGames();
+  }
+  setTimeout(restoreGames, 600);
+  setTimeout(restoreGames, 1500);
+  setTimeout(restoreGames, 3000);
+})();
 </script>/body>
 </html>
