@@ -13137,5 +13137,234 @@ d.innerHTML=defs+`<div class="yz-row"><div class="yz-it yz-back">${whole}</div><
   setTimeout(initTTS, 600);
   setTimeout(initTTS, 1500);
 })();
+</script><script id="poetQuizTTSFix79">
+(function () {
+  if (window.__poetQuizTTSFix79) return;
+  window.__poetQuizTTSFix79 = true;
+
+  let synth = null;
+  let voices = [];
+  let isSpeaking = false;
+  let speakTimer = null;
+
+  // نگه داشتن شیء صدا در سطح جهانی برای جلوگیری از پاک شدن توسط Garbage Collector اندروید
+  window.__pqCurrentUtterance = null;
+
+  function getSynth() {
+    if (!('speechSynthesis' in window)) return null;
+    if (!synth) synth = window.speechSynthesis;
+    return synth;
+  }
+
+  function loadVoices() {
+    const s = getSynth();
+    if (!s) return [];
+    try {
+      voices = s.getVoices() || [];
+    } catch (e) {
+      voices = [];
+    }
+    return voices;
+  }
+
+  function pickVoice() {
+    if (!voices.length) loadVoices();
+    if (!voices.length) return null;
+
+    // ۱) صدای فارسی ایران یا فارسی عمومی
+    let v = voices.find(function (x) { return /^fa[-_]IR/i.test(x.lang || ''); });
+    if (!v) v = voices.find(function (x) { return /^fa/i.test(x.lang || ''); });
+    if (!v) v = voices.find(function (x) { return /persian|farsi/i.test((x.name || '') + ' ' + (x.lang || '')); });
+
+    // ۲) اگر فارسی نبود، عربی (متن فارسی را می‌خواند)
+    if (!v) v = voices.find(function (x) { return /^ar/i.test(x.lang || ''); });
+
+    // ۳) در نهایت هیچ voice خاصی ست نکن تا از صدای پیش‌فرض سیستم استفاده شود
+    return v || null;
+  }
+
+  function getEls() {
+    return {
+      overlay: document.getElementById('poetQuizOverlay'),
+      lineEl: document.getElementById('pqLine'),
+      speakBtn: document.getElementById('pqSpeakBtn'),
+      optionsEl: document.getElementById('pqOptions')
+    };
+  }
+
+  function setUI(speaking) {
+    isSpeaking = speaking;
+    const { lineEl, speakBtn } = getEls();
+    if (lineEl) lineEl.classList.toggle('speaking', speaking);
+    if (speakBtn) {
+      speakBtn.classList.toggle('speaking', speaking);
+      speakBtn.innerHTML = speaking ? '⏹ توقف صدا' : '🔊 خواندن بیت';
+    }
+  }
+
+  function stopSpeech(keepUI) {
+    if (speakTimer) {
+      clearTimeout(speakTimer);
+      speakTimer = null;
+    }
+    const s = getSynth();
+    if (s) {
+      try { s.cancel(); } catch (e) {}
+    }
+    window.__pqCurrentUtterance = null;
+    if (!keepUI) setUI(false);
+  }
+
+  function speakCurrentLine() {
+    const s = getSynth();
+    const { lineEl, speakBtn } = getEls();
+    if (!lineEl || !speakBtn) return;
+
+    if (!s) {
+      speakBtn.textContent = '🔇 پخش صدا در این مرورگر پشتیبانی نمی‌شود';
+      speakBtn.disabled = true;
+      return;
+    }
+
+    const raw = (lineEl.textContent || '').trim();
+    if (!raw) return;
+
+    // اگر در حال خواندن است، متوقف کن
+    if (isSpeaking || s.speaking || s.pending) {
+      stopSpeech(false);
+      return;
+    }
+
+    // ریست کامل وضعیت قبل از شروع
+    stopSpeech(true);
+    loadVoices();
+
+    const textToRead = raw.replace(/\n+/g, '، ');
+    const utter = new SpeechSynthesisUtterance(textToRead);
+
+    const chosen = pickVoice();
+    if (chosen) {
+      utter.voice = chosen;
+      utter.lang = chosen.lang || 'fa-IR';
+    } else {
+      // بدون ست کردن voice، مرورگر از صدای پیش‌فرض استفاده می‌کند
+      utter.lang = 'fa-IR';
+    }
+    utter.rate = 0.9;
+    utter.pitch = 1.0;
+    utter.volume = 1.0;
+
+    // نگهداری مرجع جهانی (رفع باگ موبایل)
+    window.__pqCurrentUtterance = utter;
+
+    utter.onstart = function () { setUI(true); };
+    utter.onend = function () {
+      if (window.__pqCurrentUtterance === utter) {
+        window.__pqCurrentUtterance = null;
+        setUI(false);
+      }
+    };
+    utter.onerror = function () {
+      if (window.__pqCurrentUtterance === utter) {
+        window.__pqCurrentUtterance = null;
+      }
+      setUI(false);
+    };
+
+    setUI(true);
+
+    // تاخیر کوتاه بعد از cancel برای اینکه اندروید در speak گیر نکند
+    speakTimer = setTimeout(function () {
+      speakTimer = null;
+      try {
+        s.resume && s.resume();
+      } catch (e) {}
+      try {
+        s.speak(utter);
+      } catch (e) {
+        window.__pqCurrentUtterance = null;
+        setUI(false);
+      }
+    }, 90);
+  }
+
+  // بارگذاری اولیه صداها
+  loadVoices();
+  const s0 = getSynth();
+  if (s0) {
+    if ('onvoiceschanged' in s0) {
+      s0.onvoiceschanged = loadVoices;
+    }
+  }
+
+  // کلیک روی دکمه یا خود بیت را در فاز capture می‌گیریم تا کد قبلی همزمان اجرا نشود
+  window.addEventListener('click', function (e) {
+    const t = e.target;
+    if (!t || !t.closest) return;
+
+    const { lineEl, speakBtn, optionsEl, overlay } = getEls();
+    if (!lineEl || !speakBtn || !overlay || !overlay.classList.contains('show')) return;
+
+    const clickedSpeak = t.closest('#pqSpeakBtn');
+    const clickedLine = t === lineEl || lineEl.contains(t);
+    const clickedOption = optionsEl && t.closest('#pqOptions .pq-opt-btn');
+
+    if (clickedSpeak || clickedLine) {
+      e.preventDefault();
+      e.stopPropagation();
+      e.stopImmediatePropagation();
+      speakCurrentLine();
+      return;
+    }
+
+    if (clickedOption) {
+      stopSpeech(false);
+    }
+  }, true);
+
+  // قطع صدا هنگام بستن یا شروع دوباره
+  document.addEventListener('click', function (e) {
+    const t = e.target;
+    if (!t || !t.closest) return;
+    if (t.closest('#pqCloseBtn') || t.closest('#pqRestartBtn')) {
+      stopSpeech(false);
+    }
+  }, true);
+
+  // قطع صدا وقتی سوال عوض می‌شود
+  function observeLine() {
+    const { lineEl, overlay } = getEls();
+    if (!lineEl || !overlay) {
+      setTimeout(observeLine, 500);
+      return;
+    }
+    if (lineEl.dataset.pqTtsObs === '1') return;
+    lineEl.dataset.pqTtsObs = '1';
+
+    const obs = new MutationObserver(function () {
+      if (isSpeaking || (synth && synth.speaking)) {
+        stopSpeech(false);
+      }
+    });
+    obs.observe(lineEl, { childList: true, subtree: true, characterData: true });
+
+    const ovObs = new MutationObserver(function () {
+      if (!overlay.classList.contains('show')) {
+        stopSpeech(false);
+      }
+    });
+    ovObs.observe(overlay, { attributes: true, attributeFilter: ['class', 'style'] });
+  }
+
+  observeLine();
+
+  // اگر کاربر در هر جای صفحه کلیک کرد، موتور صدا را از حالت معلق خارج کنیم
+  document.addEventListener('pointerdown', function () {
+    const s = getSynth();
+    if (s && s.paused) {
+      try { s.resume(); } catch (e) {}
+    }
+  }, { passive: true });
+})();
 </script>/body>
 </html>
