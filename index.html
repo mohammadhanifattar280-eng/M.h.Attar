@@ -12605,5 +12605,357 @@ d.innerHTML=defs+`<div class="yz-row"><div class="yz-it yz-back">${whole}</div><
     }
   }, true);
 })();
-      </script>/body>
+      </script><style id="poetQuiz76Style">
+  #poetQuizOverlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 10030;
+    background: var(--bg-main, #111);
+    color: var(--text-main, #fff);
+    overflow-y: auto;
+    padding: 14px 14px 40px;
+    direction: rtl;
+    font-family: inherit;
+  }
+  #poetQuizOverlay.show { display: block; }
+  .pq-top {
+    position: sticky;
+    top: 0;
+    background: var(--bg-main, #111);
+    padding: 8px 0 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid var(--text-muted, #555);
+    margin-bottom: 14px;
+    z-index: 10;
+  }
+  .pq-title { font-size: 1.1rem; font-weight: 800; }
+  .pq-close {
+    background: #d9534f;
+    color: #fff;
+    border: none;
+    border-radius: 10px;
+    padding: 8px 16px;
+    font-family: inherit;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .pq-body {
+    max-width: 460px;
+    margin: 0 auto;
+    background: var(--card-bg, #222);
+    border: 1px solid var(--text-muted, #555);
+    border-radius: 18px;
+    padding: 18px 16px;
+    text-align: center;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.45);
+  }
+  .pq-stats {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 14px;
+    font-weight: 800;
+    font-size: 0.92rem;
+  }
+  .pq-pill {
+    background: rgba(255,255,255,0.08);
+    border: 1px solid rgba(255,255,255,0.2);
+    padding: 5px 12px;
+    border-radius: 999px;
+  }
+  .pq-pill b { color: #fde047; }
+  .pq-line-box {
+    background: rgba(0,0,0,0.32);
+    border: 1px solid rgba(255,255,255,0.16);
+    border-radius: 14px;
+    padding: 18px 14px;
+    margin: 10px 0 16px;
+    font-size: 1.08rem;
+    font-weight: 700;
+    line-height: 2.1;
+    white-space: pre-line;
+    min-height: 96px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #fff7d6;
+  }
+  .pq-options {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .pq-opt-btn {
+    background: rgba(255,255,255,0.08);
+    color: var(--text-main, #fff);
+    border: 1px solid rgba(255,255,255,0.25);
+    border-radius: 12px;
+    padding: 12px 8px;
+    font-family: inherit;
+    font-weight: 800;
+    font-size: 0.94rem;
+    cursor: pointer;
+    transition: transform 0.12s ease, background 0.2s ease;
+  }
+  .pq-opt-btn:active { transform: scale(0.96); }
+  .pq-opt-btn.correct {
+    background: #16a34a !important;
+    border-color: #86efac !important;
+    color: #fff !important;
+  }
+  .pq-opt-btn.wrong {
+    background: #dc2626 !important;
+    border-color: #fca5a5 !important;
+    color: #fff !important;
+  }
+  .pq-opt-btn:disabled { cursor: default; opacity: 0.85; }
+  .pq-status {
+    margin-top: 14px;
+    font-weight: 800;
+    min-height: 24px;
+    font-size: 0.95rem;
+  }
+  .pq-status.ok { color: #4ade80; }
+  .pq-status.err { color: #f87171; }
+  .pq-status.info { color: #fde047; }
+  .pq-restart {
+    margin-top: 14px;
+    background: var(--accent1, #e67e22);
+    color: #fff;
+    border: none;
+    border-radius: 10px;
+    padding: 9px 18px;
+    font-family: inherit;
+    font-weight: 700;
+    cursor: pointer;
+  }
+</style>
+
+<div id="poetQuizOverlay" aria-hidden="true">
+  <div class="pq-top">
+    <strong class="pq-title">🪶 چالش شاعر کیست؟</strong>
+    <button class="pq-close" id="pqCloseBtn">✖ خروج</button>
+  </div>
+  <div class="pq-body">
+    <div class="pq-stats">
+      <span class="pq-pill">امتیاز: <b id="pqScore">0</b></span>
+      <span class="pq-pill">سؤال: <b id="pqQNum">1</b></span>
+      <span class="pq-pill">رکورد: <b id="pqBest">0</b></span>
+    </div>
+    <div class="pq-line-box" id="pqLine">...</div>
+    <div class="pq-options" id="pqOptions"></div>
+    <div class="pq-status" id="pqStatus"></div>
+    <button class="pq-restart" id="pqRestartBtn">🔄 شروع دوباره</button>
+  </div>
+</div>
+
+<script id="poetQuiz76Script">
+(function () {
+  if (window.__poetQuiz76) return;
+  window.__poetQuiz76 = true;
+
+  // بانک بیت‌ها از دقیقاً همان اشعار موجود در سایت
+  const quizBank = [
+    // حافظ
+    { poet: 'حافظ', line: 'دوش دیدم که ملائک درِ میخانه زدند\nگِلِ آدم بسرشتند و به پیمانه زدند' },
+    { poet: 'حافظ', line: 'ساکنانِ حرمِ ستر و عفافِ ملکوت\nبا منِ راه‌نشین، بادهٔ مستانه زدند' },
+    { poet: 'حافظ', line: 'آسمان بارِ امانت نتوانست کشید\nقرعهٔ کار به نامِ منِ دیوانه زدند' },
+    { poet: 'حافظ', line: 'جنگِ هفتاد و دو ملت همه را عذر بنه\nچون ندیدند حقیقت، رهِ افسانه زدند' },
+    { poet: 'حافظ', line: 'شُکرِ ایزد که میانِ من و او صلح افتاد\nصوفیان، رقص‌کنان، ساغرِ شکرانه زدند' },
+    { poet: 'حافظ', line: 'آتش آن نیست که از شعلهٔ او خندد شمع\nآتش آن است که در خرمنِ پروانه زدند' },
+    { poet: 'حافظ', line: 'کس چو حافظ نگشاد از رخِ اندیشه نقاب\nتا سرِ زلفِ سخن را، به قلم شانه زدند' },
+
+    // پروین اعتصامی
+    { poet: 'پروین اعتصامی', line: 'بلبلی گفت سحر با گل سرخ\nکاین‌همه خار به گرد تو چراست؟' },
+    { poet: 'پروین اعتصامی', line: 'گل خوشبوی و نکویی چو تو را\nهمنشین بودن با خار، خطاست' },
+    { poet: 'پروین اعتصامی', line: 'هر که پیوند تو جوید، خوار است\nهر که نزدیک تو آید، رسواست' },
+    { poet: 'پروین اعتصامی', line: 'حاجب قصر تو، هر روز خسی است\nبه سر کوی تو هر شب، غوغاست' },
+    { poet: 'پروین اعتصامی', line: 'ما تو را سیر ندیدیم دمی\nخار دیدیم همی از چپ و راست' },
+    { poet: 'پروین اعتصامی', line: 'ناگریز است گل از صحبت خار\nچمن و باغ، به فرمان قضاست' },
+    { poet: 'پروین اعتصامی', line: 'گهر معدن مقصود، یکیست\nوانچه برجاست، شبه یا میناست' },
+    { poet: 'پروین اعتصامی', line: 'هر گلی علت و عیبی دارد\nگل بی‌علت و بی‌عیب، خداست' },
+
+    // جامی
+    { poet: 'جامی', line: 'خارکش پیری با دلق درشت\nپشتهٔ خار همی‌برد به پشت' },
+    { poet: 'جامی', line: 'لنگ‌لنگان قدمی برمی‌داشت\nهر قدم دانهٔ شکری می‌کاشت' },
+    { poet: 'جامی', line: 'کای فرازندهٔ این چرخ بلند\nوی نوازندهٔ دل‌های نژند' },
+    { poet: 'جامی', line: 'در دولت به رخم بگشادی\nتاج عزت به سرم بنهادی' },
+    { poet: 'جامی', line: 'نوجوانی به جوانی مغرور\nرخش پندار همی‌راند ز دور' },
+    { poet: 'جامی', line: 'آمد آن شکرگزاریش به گوش\nگفت کای پیر خرف‌گشته خموش' },
+    { poet: 'جامی', line: 'عمر در خارکشی باخته‌ای\nعزت از خواری نشناخته‌ای' },
+    { poet: 'جامی', line: 'شکر گویم که مرا خوار نساخت\nبه خسی چون تو گرفتار نساخت' },
+    { poet: 'جامی', line: 'داد با این همه افتادگی‌ام\nعز آزادی و آزادگی‌ام' },
+
+    // سعدی
+    { poet: 'سعدی', line: 'به نام خداوند جان‌آفرین\nحکیم سخن در زبان‌آفرین' },
+    { poet: 'سعدی', line: 'خداوند بخشندهٔ دستگیر\nکریم خطابخش پوزش‌پذیر' },
+    { poet: 'سعدی', line: 'عزیزی که هر کز درش سر بتافت\nبه هر در که شد هیچ عزّت نیافت' },
+    { poet: 'سعدی', line: 'سر پادشاهان گردن‌فراز\nبه درگاه او بر زمین نیاز' },
+    { poet: 'سعدی', line: 'اگر با پدر جنگ جوید کسی\nپدر بی‌گمان خشم گیرد بسی' },
+    { poet: 'سعدی', line: 'ولیکن خداوند بالا و پست\nبه عصیان در رزق بر کس نبست' },
+    { poet: 'سعدی', line: 'ادیم زمین سفرهٔ عام اوست\nبر این خوان یغما چه دشمن چه دوست' },
+    { poet: 'سعدی', line: 'پرستار امرش همه چیز و کس\nبنی‌آدم و مرغ و مور و مگس' },
+    { poet: 'سعدی', line: 'یکی را به سر بر نهد تاج بخت\nیکی را به خاک اندر آرد ز تخت' },
+    { poet: 'سعدی', line: 'گلستان کند آتشی بر خلیل\nگروهی به آتش برد ز آب نیل' },
+    { poet: 'سعدی', line: 'مپندار سعدی که راه صفا\nتوان رفت جز بر پی مصطفی' }
+  ];
+
+  const poets = ['حافظ', 'پروین اعتصامی', 'جامی', 'سعدی'];
+
+  // ساخت کارت بازی در بخش بازی‌ها
+  function mountQuizCard() {
+    if (document.getElementById('poetQuizCardWrap')) return;
+
+    const wrap = document.createElement('div');
+    wrap.id = 'poetQuizCardWrap';
+    wrap.className = 'solo-card-wrap';
+    wrap.innerHTML =
+      '<button type="button" class="solo-card" id="poetQuizOpenBtn">' +
+        '<div class="solo-thumb">🪶</div>' +
+        '<div class="solo-title">شاعر کیست؟</div>' +
+      '</button>' +
+      '<button type="button" class="solo-help-btn" id="poetQuizHelpBtn">📖 راهنما</button>';
+
+    const row = document.querySelector('#soloGamesBox .solo-cards-row');
+    if (row) {
+      row.appendChild(wrap);
+    } else {
+      // اگر بخش solo نبود، به گرید اصلی بازی‌ها اضافه کن
+      const grid = document.querySelector('.games-grid');
+      if (grid) {
+        const box = document.createElement('div');
+        box.style.cssText = 'grid-column: 1 / -1; display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:12px;';
+        box.appendChild(wrap);
+        grid.appendChild(box);
+      } else {
+        return;
+      }
+    }
+
+    document.getElementById('poetQuizOpenBtn').onclick = openQuiz;
+    document.getElementById('poetQuizHelpBtn').onclick = function () {
+      if (typeof showHelp === 'function') {
+        // اگر مودال راهنمای مستقل موجود بود
+      }
+      alert('راهنمای بازی شاعر کیست؟\n\nیک بیت نمایش داده می‌شود؛ باید بگویی از کدام شاعر است.\n• جواب درست: امتیاز +۱ و سؤال بعدی\n• جواب غلط: بازی از اول با امتیاز صفر شروع می‌شود.');
+    };
+  }
+
+  mountQuizCard();
+  setTimeout(mountQuizCard, 400);
+  setTimeout(mountQuizCard, 1200);
+  setTimeout(mountQuizCard, 2500);
+  new MutationObserver(mountQuizCard).observe(document.body, { childList: true, subtree: true });
+
+  // ===== منطق بازی =====
+  const overlay = document.getElementById('poetQuizOverlay');
+  const scoreEl = document.getElementById('pqScore');
+  const qNumEl = document.getElementById('pqQNum');
+  const bestEl = document.getElementById('pqBest');
+  const lineEl = document.getElementById('pqLine');
+  const optionsEl = document.getElementById('pqOptions');
+  const statusEl = document.getElementById('pqStatus');
+
+  let score = 0;
+  let best = Number(localStorage.getItem('mha_pq_best') || 0);
+  let qNum = 1;
+  let current = null;
+  let lastIndex = -1;
+  let locked = false;
+
+  bestEl.textContent = best;
+
+  function shuffle(arr) {
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      const t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  }
+
+  function nextQuestion() {
+    locked = false;
+    let idx = Math.floor(Math.random() * quizBank.length);
+    while (idx === lastIndex && quizBank.length > 1) {
+      idx = Math.floor(Math.random() * quizBank.length);
+    }
+    lastIndex = idx;
+    current = quizBank[idx];
+
+    lineEl.textContent = current.line;
+    qNumEl.textContent = qNum;
+    statusEl.textContent = '';
+    statusEl.className = 'pq-status';
+
+    const opts = shuffle(poets);
+    optionsEl.innerHTML = '';
+    opts.forEach(function (p) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'pq-opt-btn';
+      btn.textContent = p;
+      btn.onclick = function () { chooseOption(p, btn); };
+      optionsEl.appendChild(btn);
+    });
+  }
+
+  function chooseOption(poet, btn) {
+    if (locked) return;
+    locked = true;
+
+    if (poet === current.poet) {
+      btn.classList.add('correct');
+      score++;
+      scoreEl.textContent = score;
+      if (score > best) {
+        best = score;
+        bestEl.textContent = best;
+        localStorage.setItem('mha_pq_best', String(best));
+      }
+      statusEl.className = 'pq-status ok';
+      statusEl.textContent = '✅ درست بود! آفرین.';
+      qNum++;
+      setTimeout(nextQuestion, 750);
+    } else {
+      btn.classList.add('wrong');
+      Array.from(optionsEl.children).forEach(function (b) {
+        if (b.textContent === current.poet) b.classList.add('correct');
+        b.disabled = true;
+      });
+      statusEl.className = 'pq-status err';
+      statusEl.textContent = '❌ اشتباه بود! جواب درست: ' + current.poet + ' — بازی از اول شروع می‌شود.';
+      setTimeout(function () {
+        resetGame();
+      }, 1600);
+    }
+  }
+
+  function resetGame() {
+    score = 0;
+    qNum = 1;
+    scoreEl.textContent = '0';
+    qNumEl.textContent = '1';
+    nextQuestion();
+  }
+
+  function openQuiz() {
+    overlay.classList.add('show');
+    document.body.style.overflow = 'hidden';
+    resetGame();
+  }
+
+  document.getElementById('pqCloseBtn').onclick = function () {
+    overlay.classList.remove('show');
+    document.body.style.overflow = '';
+  };
+  document.getElementById('pqRestartBtn').onclick = resetGame;
+
+  // شروع خودکار اگر خواستی با کلیک روی کارت
+})();
+</script>/body>
 </html>
