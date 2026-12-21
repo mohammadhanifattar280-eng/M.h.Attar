@@ -2981,5 +2981,578 @@ d.innerHTML=defs+`<div class="yz-row"><div class="yz-it yz-back">${whole}</div><
     });
   }
 })();
-</script>/body>
+</script><style id="mhaGamesFixStyle">
+  #mhaGameOverlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 10000;
+    background: var(--bg-main, #111);
+    color: var(--text-main, #fff);
+    overflow-y: auto;
+    padding: 16px;
+    direction: rtl;
+    font-family: inherit;
+  }
+  #mhaGameOverlay.show { display: block; }
+  .mha-g-top {
+    position: sticky;
+    top: 0;
+    background: var(--bg-main, #111);
+    padding: 8px 0 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid var(--text-muted, #555);
+    margin-bottom: 16px;
+    z-index: 5;
+  }
+  .mha-g-title { font-size: 1.15rem; font-weight: 800; }
+  .mha-g-close {
+    background: #d9534f;
+    color: #fff;
+    border: none;
+    border-radius: 10px;
+    padding: 8px 16px;
+    font-family: inherit;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .mha-g-body {
+    max-width: 460px;
+    margin: 0 auto;
+    background: var(--card-bg, #222);
+    border: 1px solid var(--text-muted, #555);
+    border-radius: 16px;
+    padding: 16px;
+    text-align: center;
+  }
+  .mha-btn {
+    background: var(--accent1, #e67e22);
+    color: #fff;
+    border: none;
+    border-radius: 10px;
+    padding: 10px 18px;
+    font-family: inherit;
+    font-weight: 700;
+    cursor: pointer;
+    margin: 6px;
+  }
+  /* 2048 */
+  .mha-2048-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    background: rgba(0,0,0,0.25);
+    padding: 8px;
+    border-radius: 12px;
+    margin: 12px auto;
+    max-width: 320px;
+  }
+  .mha-2048-cell {
+    aspect-ratio: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 8px;
+    font-weight: 800;
+    font-size: 1.3rem;
+    background: rgba(255,255,255,0.08);
+  }
+  /* دوز */
+  .mha-doz-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    max-width: 280px;
+    margin: 12px auto;
+  }
+  .mha-doz-cell {
+    aspect-ratio: 1;
+    background: rgba(255,255,255,0.08);
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 2.2rem;
+    cursor: pointer;
+    user-select: none;
+  }
+  /* حافظه */
+  .mha-mem-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    max-width: 320px;
+    margin: 12px auto;
+  }
+  .mha-mem-card {
+    aspect-ratio: 1;
+    border-radius: 10px;
+    background: rgba(255,255,255,0.12);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.8rem;
+    cursor: pointer;
+    user-select: none;
+  }
+  .mha-mem-card.open { background: rgba(255,255,255,0.28); }
+  .mha-mem-card.done { opacity: 0.45; pointer-events: none; }
+  .mha-canvas {
+    width: 100%;
+    max-width: 340px;
+    border-radius: 12px;
+    display: block;
+    margin: 10px auto;
+    touch-action: none;
+  }
+  .mha-row-btns { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+</style>
+
+<script id="mhaGamesFixScript">
+(function () {
+  if (window.__mhaGamesFixed) return;
+  window.__mhaGamesFixed = true;
+
+  // ساخت پنل بازی
+  const overlay = document.createElement('div');
+  overlay.id = 'mhaGameOverlay';
+  overlay.innerHTML = `
+    <div class="mha-g-top">
+      <strong class="mha-g-title" id="mhaGTitle">بازی</strong>
+      <button class="mha-g-close" id="mhaGClose">✖ خروج</button>
+    </div>
+    <div class="mha-g-body" id="mhaGBody"></div>
+  `;
+  document.body.appendChild(overlay);
+
+  const titleEl = document.getElementById('mhaGTitle');
+  const bodyEl = document.getElementById('mhaGBody');
+
+  function cleanup() {
+    if (typeof window.activeGameCleanup === 'function') {
+      try { window.activeGameCleanup(); } catch (e) {}
+    }
+    window.activeGameCleanup = null;
+  }
+
+  function closeGame() {
+    cleanup();
+    overlay.classList.remove('show');
+    document.body.style.overflow = '';
+    bodyEl.innerHTML = '';
+  }
+  document.getElementById('mhaGClose').onclick = closeGame;
+
+  // ================= ۱) بازی 2048 =================
+  function play2048() {
+    titleEl.textContent = 'بازی 2048';
+    let grid = Array(16).fill(0);
+    let score = 0;
+    const colors = {
+      0: 'rgba(255,255,255,0.06)', 2: '#eee4da', 4: '#ede0c8',
+      8: '#f2b179', 16: '#f59563', 32: '#f67c5f', 64: '#f65e3b',
+      128: '#edcf72', 256: '#edcc61', 512: '#edc850',
+      1024: '#edc53f', 2048: '#edc22e'
+    };
+    bodyEl.innerHTML = `
+      <div>امتیاز: <b id="mhaScore">0</b></div>
+      <div class="mha-2048-grid" id="mha2048Grid"></div>
+      <div class="mha-row-btns">
+        <button class="mha-btn" onclick="window.__m2048Move('up')">▲</button>
+        <button class="mha-btn" onclick="window.__m2048Move('left')">◀</button>
+        <button class="mha-btn" onclick="window.__m2048Move('down')">▼</button>
+        <button class="mha-btn" onclick="window.__m2048Move('right')">▶</button>
+      </div>
+      <button class="mha-btn" onclick="window.__m2048Reset()">شروع دوباره</button>
+    `;
+    const gridEl = document.getElementById('mha2048Grid');
+    const scoreEl = document.getElementById('mhaScore');
+
+    function addTile() {
+      const empty = grid.map((v, i) => v === 0 ? i : null).filter(v => v !== null);
+      if (!empty.length) return;
+      const idx = empty[Math.floor(Math.random() * empty.length)];
+      grid[idx] = Math.random() < 0.9 ? 2 : 4;
+    }
+    function render() {
+      scoreEl.textContent = score;
+      gridEl.innerHTML = '';
+      grid.forEach(v => {
+        const d = document.createElement('div');
+        d.className = 'mha-2048-cell';
+        d.textContent = v || '';
+        if (v) {
+          d.style.background = colors[v] || '#3c3a32';
+          d.style.color = v <= 4 ? '#776e65' : '#fff';
+        } else {
+          d.style.background = colors[0];
+        }
+        gridEl.appendChild(d);
+      });
+    }
+    function slide(row) {
+      const arr = row.filter(v => v);
+      for (let i = 0; i < arr.length - 1; i++) {
+        if (arr[i] === arr[i + 1]) {
+          arr[i] *= 2;
+          score += arr[i];
+          arr.splice(i + 1, 1);
+        }
+      }
+      while (arr.length < 4) arr.push(0);
+      return arr;
+    }
+    window.__m2048Move = function (dir) {
+      const old = grid.join(',');
+      if (dir === 'left' || dir === 'right') {
+        for (let r = 0; r < 4; r++) {
+          let row = grid.slice(r * 4, r * 4 + 4);
+          if (dir === 'right') row.reverse();
+          row = slide(row);
+          if (dir === 'right') row.reverse();
+          grid.splice(r * 4, 4, ...row);
+        }
+      } else {
+        for (let c = 0; c < 4; c++) {
+          let col = [grid[c], grid[c + 4], grid[c + 8], grid[c + 12]];
+          if (dir === 'down') col.reverse();
+          col = slide(col);
+          if (dir === 'down') col.reverse();
+          grid[c] = col[0]; grid[c + 4] = col[1]; grid[c + 8] = col[2]; grid[c + 12] = col[3];
+        }
+      }
+      if (grid.join(',') !== old) {
+        addTile();
+        render();
+      }
+    };
+    window.__m2048Reset = function () {
+      grid = Array(16).fill(0);
+      score = 0;
+      addTile(); addTile();
+      render();
+    };
+    window.__m2048Reset();
+  }
+
+  // ================= ۲) بازی دوز =================
+  function playDoz() {
+    titleEl.textContent = 'بازی دوز';
+    let board = Array(9).fill('');
+    let turn = '❌';
+    let done = false;
+    bodyEl.innerHTML = `
+      <div id="mhaDozStatus">نوبت: ❌</div>
+      <div class="mha-doz-grid" id="mhaDozGrid"></div>
+      <button class="mha-btn" onclick="window.__mDozReset()">شروع دوباره</button>
+    `;
+    const gridEl = document.getElementById('mhaDozGrid');
+    const statusEl = document.getElementById('mhaDozStatus');
+    const wins = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+    function checkWin(p) {
+      return wins.some(w => w.every(i => board[i] === p));
+    }
+    function aiMove() {
+      const empty = board.map((v, i) => v ? null : i).filter(v => v !== null);
+      if (!empty.length) return;
+      const idx = empty[Math.floor(Math.random() * empty.length)];
+      board[idx] = '⭕';
+    }
+    function renderDoz() {
+      gridEl.innerHTML = '';
+      board.forEach((v, i) => {
+        const d = document.createElement('div');
+        d.className = 'mha-doz-cell';
+        d.textContent = v;
+        d.onclick = () => {
+          if (done || board[i] || turn !== '❌') return;
+          board[i] = '❌';
+          renderDoz();
+          if (checkWin('❌')) { done = true; statusEl.textContent = '❌ برنده شد!'; return; }
+          if (board.every(x => x)) { done = true; statusEl.textContent = 'مساوی!'; return; }
+          turn = '⭕';
+          statusEl.textContent = 'نوبت: ⭕';
+          setTimeout(() => {
+            aiMove();
+            renderDoz();
+            if (checkWin('⭕')) { done = true; statusEl.textContent = '⭕ برنده شد!'; return; }
+            if (board.every(x => x)) { done = true; statusEl.textContent = 'مساوی!'; return; }
+            turn = '❌';
+            statusEl.textContent = 'نوبت: ❌';
+          }, 250);
+        };
+        gridEl.appendChild(d);
+      });
+    }
+    window.__mDozReset = function () {
+      board = Array(9).fill('');
+      turn = '❌';
+      done = false;
+      statusEl.textContent = 'نوبت: ❌';
+      renderDoz();
+    };
+    window.__mDozReset();
+  }
+
+  // ================= ۳) بازی حافظه =================
+  function playMemory() {
+    titleEl.textContent = 'بازی حافظه';
+    const icons = ['🍎','🍉','🍇','🍒','🍌','🍓','🥝','🍍'];
+    let cards = [];
+    let open = [];
+    let matched = 0;
+    let moves = 0;
+    bodyEl.innerHTML = `
+      <div>حرکت‌ها: <b id="mhaMemMoves">0</b> | جفت‌شده: <b id="mhaMemMatched">0</b>/8</div>
+      <div class="mha-mem-grid" id="mhaMemGrid"></div>
+      <button class="mha-btn" onclick="window.__mMemReset()">شروع دوباره</button>
+    `;
+    const gridEl = document.getElementById('mhaMemGrid');
+    const movesEl = document.getElementById('mhaMemMoves');
+    const matchedEl = document.getElementById('mhaMemMatched');
+
+    function renderMem() {
+      movesEl.textContent = moves;
+      matchedEl.textContent = matched;
+      gridEl.innerHTML = '';
+      cards.forEach((c, idx) => {
+        const d = document.createElement('div');
+        d.className = 'mha-mem-card' + (c.open ? ' open' : '') + (c.done ? ' done' : '');
+        d.textContent = c.open || c.done ? c.icon : '❓';
+        d.onclick = () => {
+          if (c.open || c.done || open.length >= 2) return;
+          c.open = true;
+          open.push(idx);
+          if (open.length === 2) {
+            moves++;
+            const [a, b] = open;
+            if (cards[a].icon === cards[b].icon) {
+              cards[a].done = cards[b].done = true;
+              cards[a].open = cards[b].open = false;
+              open = [];
+              matched++;
+            } else {
+              setTimeout(() => {
+                cards[a].open = cards[b].open = false;
+                open = [];
+                renderMem();
+              }, 600);
+            }
+          }
+          renderMem();
+        };
+        gridEl.appendChild(d);
+      });
+    }
+    window.__mMemReset = function () {
+      cards = [...icons, ...icons].sort(() => Math.random() - 0.5).map(icon => ({ icon, open: false, done: false }));
+      open = [];
+      matched = 0;
+      moves = 0;
+      renderMem();
+    };
+    window.__mMemReset();
+  }
+
+  // ================= ۴) فوتبال =================
+  function playFootball() {
+    titleEl.textContent = 'بازی فوتبال (پنالتی)';
+    bodyEl.innerHTML = `
+      <div>گل زده: <b id="mhaFbScore">0</b> از ۵ | ضربه: <b id="mhaFbShots">0</b>/۵</div>
+      <canvas id="mhaFbCanvas" class="mha-canvas" width="340" height="220"></canvas>
+      <div style="font-size:0.9rem;opacity:.85">روی دروازه بزن تا شوت کنی!</div>
+      <button class="mha-btn" onclick="window.__mFbReset()">شروع دوباره</button>
+    `;
+    const canvas = document.getElementById('mhaFbCanvas');
+    const ctx = canvas.getContext('2d');
+    const scoreEl = document.getElementById('mhaFbScore');
+    const shotsEl = document.getElementById('mhaFbShots');
+    let score = 0, shots = 0, keeperX = 170, targetX = null, anim = 0;
+
+    function draw() {
+      ctx.fillStyle = '#1b4332';
+      ctx.fillRect(0, 0, 340, 220);
+      // چمن
+      ctx.fillStyle = '#2d6a4f';
+      ctx.fillRect(0, 130, 340, 90);
+      // دروازه
+      ctx.strokeStyle = '#fff';
+      ctx.lineWidth = 5;
+      ctx.strokeRect(60, 45, 220, 80);
+      // دروازه‌بان
+      ctx.fillStyle = '#f7d51d';
+      ctx.beginPath();
+      ctx.arc(keeperX, 105, 18, 0, Math.PI * 2);
+      ctx.fill();
+      // توپ
+      const bx = targetX !== null ? 170 + (targetX - 170) * anim : 170;
+      const by = targetX !== null ? 175 - 80 * anim : 175;
+      ctx.fillStyle = '#fff';
+      ctx.beginPath();
+      ctx.arc(bx, by, 9, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#222';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+    }
+
+    function shoot(tx) {
+      if (shots >= 5 || targetX !== null) return;
+      shots++;
+      shotsEl.textContent = shots;
+      targetX = tx;
+      anim = 0;
+      keeperX = 100 + Math.random() * 140;
+      const goal = Math.abs(tx - keeperX) > 28 && tx >= 75 && tx <= 265;
+      const timer = setInterval(() => {
+        anim += 0.1;
+        if (anim >= 1) {
+          clearInterval(timer);
+          if (goal) { score++; scoreEl.textContent = score; }
+          setTimeout(() => {
+            targetX = null;
+            if (shots >= 5) {
+              ctx.fillStyle = 'rgba(0,0,0,0.6)';
+              ctx.fillRect(0, 0, 340, 220);
+              ctx.fillStyle = '#fff';
+              ctx.font = 'bold 22px sans-serif';
+              ctx.textAlign = 'center';
+              ctx.fillText(`پایان! ${score} گل زدی`, 170, 115);
+            } else {
+              draw();
+            }
+          }, 500);
+        } else {
+          draw();
+        }
+      }, 40);
+    }
+
+    canvas.onclick = function (e) {
+      const rect = canvas.getBoundingClientRect();
+      const x = (e.clientX - rect.left) * (340 / rect.width);
+      shoot(Math.max(70, Math.min(270, x)));
+    };
+
+    window.__mFbReset = function () {
+      score = 0; shots = 0; targetX = null; anim = 0;
+      scoreEl.textContent = '0'; shotsEl.textContent = '0';
+      keeperX = 170;
+      draw();
+    };
+    window.__mFbReset();
+  }
+
+  // ================= ۵) Flappy =================
+  function playFlappy() {
+    titleEl.textContent = 'بازی Flappy';
+    bodyEl.innerHTML = `
+      <div>امتیاز: <b id="mhaFlapScore">0</b></div>
+      <canvas id="mhaFlapCanvas" class="mha-canvas" width="320" height="360"></canvas>
+      <div style="font-size:0.9rem;opacity:.85">روی صفحه بزن تا پرنده بالا برود</div>
+      <button class="mha-btn" onclick="window.__mFlapReset()">شروع دوباره</button>
+    `;
+    const canvas = document.getElementById('mhaFlapCanvas');
+    const ctx = canvas.getContext('2d');
+    const scoreEl = document.getElementById('mhaFlapScore');
+    let birdY = 180, vel = 0, pipes = [], score = 0, over = false, raf = null, frame = 0;
+
+    function reset() {
+      if (raf) cancelAnimationFrame(raf);
+      birdY = 180; vel = 0; pipes = [{ x: 320, top: 90, bot: 180 }];
+      score = 0; over = false; frame = 0;
+      scoreEl.textContent = '0';
+      loop();
+    }
+    function flap() {
+      if (over) return;
+      vel = -5.2;
+    }
+    canvas.onclick = flap;
+    canvas.ontouchstart = function (e) { e.preventDefault(); flap(); };
+
+    function loop() {
+      frame++;
+      if (!over) {
+        vel += 0.28;
+        birdY += vel;
+        if (frame % 90 === 0) {
+          const top = 50 + Math.random() * 120;
+          pipes.push({ x: 320, top, bot: top + 105 });
+        }
+        pipes.forEach(p => p.x -= 2.2);
+        pipes = pipes.filter(p => p.x > -60);
+        // برخورد
+        if (birdY < 0 || birdY > 350) over = true;
+        pipes.forEach(p => {
+          if (p.x < 72 && p.x + 48 > 38) {
+            if (birdY < p.top || birdY > p.bot) over = true;
+          }
+          if (!p.passed && p.x + 48 < 38) {
+            p.passed = true;
+            score++;
+            scoreEl.textContent = score;
+          }
+        });
+      }
+      // رسم
+      ctx.fillStyle = '#70c5ce';
+      ctx.fillRect(0, 0, 320, 360);
+      ctx.fillStyle = '#2d6a4f';
+      pipes.forEach(p => {
+        ctx.fillRect(p.x, 0, 48, p.top);
+        ctx.fillRect(p.x, p.bot, 48, 360 - p.bot);
+      });
+      ctx.fillStyle = '#f7d51d';
+      ctx.beginPath();
+      ctx.arc(55, birdY, 14, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#222';
+      ctx.stroke();
+      if (over) {
+        ctx.fillStyle = 'rgba(0,0,0,0.55)';
+        ctx.fillRect(0, 0, 320, 360);
+        ctx.fillStyle = '#fff';
+        ctx.font = 'bold 22px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('باختی! امتیاز: ' + score, 160, 180);
+      } else {
+        raf = requestAnimationFrame(loop);
+      }
+    }
+    window.__mFlapReset = reset;
+    reset();
+  }
+
+  function openMhaGame(type) {
+    overlay.classList.add('show');
+    document.body.style.overflow = 'hidden';
+    if (type === '2048') play2048();
+    else if (type === 'doz') playDoz();
+    else if (type === 'memory') playMemory();
+    else if (type === 'football') playFootball();
+    else if (type === 'flappy') playFlappy();
+  }
+
+  // گرفتن کلیک روی کارت‌های بازی در فاز کپچر تا توابع خراب قبلی اجرا نشوند
+  document.addEventListener('click', function (e) {
+    const card = e.target.closest('.game-card');
+    if (!card) return;
+    const txt = (card.textContent || '').toLowerCase();
+    let type = null;
+    if (txt.includes('2048')) type = '2048';
+    else if (txt.includes('دوز') || txt.includes('❌') || txt.includes('⭕')) type = 'doz';
+    else if (txt.includes('حافظه')) type = 'memory';
+    else if (txt.includes('flappy') || txt.includes('فلپی')) type = 'flappy';
+    else if (txt.includes('فوتبال')) type = 'football';
+    if (!type) return;
+    e.preventDefault();
+    e.stopPropagation();
+    e.stopImmediatePropagation();
+    openMhaGame(type);
+  }, true);
+})();
+              </script>/body>
 </html>
