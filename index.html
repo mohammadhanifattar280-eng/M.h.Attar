@@ -5245,5 +5245,28 @@ d.innerHTML=defs+`<div class="yz-row"><div class="yz-it yz-back">${whole}</div><
   `;
   document.body.appendChild(header);
 })();
+</script><style id="goldenHeaderScrollAway">
+  #divineGoldenHeader {
+    position: absolute !important;
+    top: 58px !important;
+    left: 50% !important;
+    transform: translateX(-50%) !important;
+  }
+  @media (max-width: 600px) {
+    #divineGoldenHeader {
+      top: 54px !important;
+    }
+  }
+</style>
+
+<script id="goldenHeaderScrollAwayScript">
+(function () {
+  const el = document.getElementById('divineGoldenHeader');
+  if (!el) return;
+  // اطمینان از اینکه بیرون از هدر و مستقیماً در بدنه صفحه است تا با اسکرول محو شود
+  if (el.parentElement !== document.body) {
+    document.body.appendChild(el);
+  }
+})();
 </script>/body>
 </html>
