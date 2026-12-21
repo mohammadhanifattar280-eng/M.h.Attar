@@ -10552,5 +10552,56 @@ d.innerHTML=defs+`<div class="yz-row"><div class="yz-it yz-back">${whole}</div><
     window.activeGameCleanup = window.__f11Cleanup;
   }
 })();
+</script><style id="mhaForceCleanOldCardsStyle">
+  .mha-old-card-hidden {
+    display: none !important;
+    visibility: hidden !important;
+    opacity: 0 !important;
+    height: 0 !important;
+    width: 0 !important;
+    overflow: hidden !important;
+    pointer-events: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: none !important;
+  }
+</style>
+
+<script id="mhaForceCleanOldCardsScript">
+(function () {
+  if (window.__mhaForceCleanOldCards) return;
+  window.__mhaForceCleanOldCards = true;
+
+  function cleanOldCards() {
+    document.querySelectorAll('.mha-card-wrap, .game-card').forEach(function (el) {
+      if (!el || !el.parentNode) return;
+
+      // به کارت‌های جدید دست نزن
+      if (el.classList.contains('mha-new-card') || el.querySelector('.mha-new-card')) return;
+
+      const txt = (el.textContent || '').replace(/\s+/g, ' ').trim();
+      const isOldDoz = (/دوز|دـوز/.test(txt) && !/فوق سخت/.test(txt));
+      const isOldFoot = (/فوتب|فوت/.test(txt) && !/۱۱ نفره/.test(txt));
+
+      if (isOldDoz || isOldFoot) {
+        el.classList.add('mha-old-card-hidden');
+        setTimeout(function () {
+          if (el && el.parentNode) el.parentNode.removeChild(el);
+        }, 100);
+      }
+    });
+  }
+
+  cleanOldCards();
+  setTimeout(cleanOldCards, 50);
+  setTimeout(cleanOldCards, 250);
+  setTimeout(cleanOldCards, 800);
+  setTimeout(cleanOldCards, 2000);
+
+  new MutationObserver(cleanOldCards).observe(document.body, {
+    childList: true,
+    subtree: true
+  });
+})();
 </script>/body>
 </html>
