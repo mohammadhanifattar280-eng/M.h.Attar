@@ -4324,5 +4324,181 @@ d.innerHTML=defs+`<div class="yz-row"><div class="yz-it yz-back">${whole}</div><
     initAll();
   }
 })();
-</script>/body>
+</script><style id="fixYaldaNightSky">
+  /* حذف ماه و ستاره‌ها از تم یلدا (فقط در حالت شب بمانند) */
+  body[data-theme="yalda"] #nightSkyMain,
+  body[data-theme="yalda"] .crescent-moon-fixed,
+  body[data-theme="yalda"] .poem-sky-layer {
+    display: none !important;
+  }
+
+  /* برگرداندن پس‌زمینهٔ صفحهٔ شعر به رنگ عادی خودش در تم‌های غیر از حالت شب */
+  body:not([data-theme="dark"]) #poemViewer .viewer-top {
+    background: var(--bg-main) !important;
+    backdrop-filter: none !important;
+  }
+  body:not([data-theme="dark"]) #poemViewer .viewer-body {
+    background: var(--card-bg) !important;
+    backdrop-filter: none !important;
+  }
+</style><script id="tripleCollisionFreeStarsScript">
+(function () {
+  // --- ابزارها ---
+  function shuffle(arr) {
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr;
+  }
+
+  function createStar(isSparkle, sizeBase, delay, dur) {
+    const el = document.createElement('span');
+    el.className = 'sky-star' + (isSparkle ? ' sparkle' : '');
+    const diameter = isSparkle ? sizeBase * 2 : sizeBase;
+    el.style.width = diameter.toFixed(1) + 'px';
+    el.style.height = diameter.toFixed(1) + 'px';
+    el.style.setProperty('--delay', delay.toFixed(2) + 's');
+    el.style.setProperty('--dur', dur.toFixed(2) + 's');
+    return { el, diameter };
+  }
+
+  // چیدمان بدون برخورد: هر ستاره در خانهٔ خودش با حاشیهٔ امن
+  function fillContainerCollisionFree(container, W, H, targetCount, markAttr) {
+    if (!container) return;
+    container.innerHTML = '';
+
+    let cols = Math.max(1, Math.ceil(Math.sqrt(targetCount * W / H)));
+    let rows = Math.max(1, Math.ceil(targetCount / cols));
+
+    // تضمین حداقل اندازه خانه برای اینکه ستاره‌ها به هم نچسبند
+    const MIN_CELL = 24;
+    while ((W / cols < MIN_CELL || H / rows < MIN_CELL) && (cols > 1 || rows > 1)) {
+      if (cols > rows) cols--; else rows--;
+      cols = Math.max(1, cols);
+      rows = Math.max(1, rows);
+    }
+
+    const totalCells = cols * rows;
+    const count = Math.min(targetCount, totalCells);
+    const cellW = W / cols;
+    const cellH = H / rows;
+
+    const indices = shuffle([...Array(totalCells).keys()]).slice(0, count);
+
+    let html = '';
+    indices.forEach(idx => {
+      const r = Math.floor(idx / cols);
+      const c = idx % cols;
+
+      const isSparkle = Math.random() < 0.22;
+      const sizeBase = isSparkle ? (4 + Math.random() * 3) : (1.8 + Math.random() * 2.4);
+      const diameter = isSparkle ? sizeBase * 2 : sizeBase;
+
+      const pad = 2;
+      const availW = Math.max(0, cellW - diameter - pad * 2);
+      const availH = Math.max(0, cellH - diameter - pad * 2);
+
+      const x = c * cellW + pad + Math.random() * availW;
+      const y = r * cellH + pad + Math.random() * availH;
+
+      const delay = Math.random() * 4;
+      const dur = 2.4 + Math.random() * 2.8;
+
+      html += `<span class="sky-star${isSparkle ? ' sparkle' : ''}"
+        style="left:${x.toFixed(1)}px;top:${y.toFixed(1)}px;width:${diameter.toFixed(1)}px;height:${diameter.toFixed(1)}px;--delay:${delay.toFixed(2)}s;--dur:${dur.toFixed(2)}s;"></span>`;
+    });
+
+    container.innerHTML = html;
+    if (markAttr) container.dataset.cfStars = '1';
+  }
+
+  // ۱) آسمان کل صفحه (۳ برابر تعداد قبلی)
+  function buildMainTriple() {
+    let sky = document.getElementById('nightSkyMain');
+    if (!sky) {
+      sky = document.createElement('div');
+      sky.id = 'nightSkyMain';
+      sky.setAttribute('aria-hidden', 'true');
+      document.body.insertBefore(sky, document.body.firstChild);
+    }
+    const W = Math.max(document.documentElement.clientWidth, window.innerWidth);
+    const H = Math.max(document.documentElement.scrollHeight, document.body.scrollHeight, window.innerHeight * 2);
+    sky.style.height = H + 'px';
+
+    const area = W * H;
+    // فرمول اصلی: Math.min(200, Math.max(70, Math.floor(area / 11500))) -> سه برابر
+    const oldCount = Math.min(200, Math.max(70, Math.floor(area / 11500)));
+    const targetCount = Math.min(620, Math.max(210, oldCount * 3));
+
+    fillContainerCollisionFree(sky, W, H, targetCount, true);
+  }
+
+  // ۲) آسمان داخل صفحه شعر (۳ برابر ۶۸ = حدود ۲۰۴)
+  function buildPoemTriple() {
+    const viewer = document.getElementById('poemViewer');
+    if (!viewer) return;
+    let layer = viewer.querySelector('.poem-sky-layer');
+    if (!layer) {
+      layer = document.createElement('div');
+      layer.className = 'poem-sky-layer';
+      layer.setAttribute('aria-hidden', 'true');
+      viewer.insertBefore(layer, viewer.firstChild);
+    }
+    const W = window.innerWidth;
+    const H = window.innerHeight;
+    const targetCount = 204; // 68 * 3
+    fillContainerCollisionFree(layer, W, H, targetCount, true);
+  }
+
+  function refreshAll() {
+    buildMainTriple();
+    buildPoemTriple();
+  }
+
+  // اجرای اولیه
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', refreshAll);
+  } else {
+    refreshAll();
+  }
+
+  // چون اسکریپت قبلی با تایمر/ریسایز ستاره‌های تصادفی می‌سازد، بازبینی می‌کنیم و جایگزین می‌کنیم
+  [150, 1400, 3300, 4800].forEach(t => setTimeout(refreshAll, t));
+
+  let rzTimer;
+  window.addEventListener('resize', function () {
+    clearTimeout(rzTimer);
+    rzTimer = setTimeout(refreshAll, 350);
+  });
+
+  // ناظر روی لایه‌ها: اگر اسکریپت قبلی دوباره ستاره‌های تصادفی گذاشت، فوراً با نسخهٔ بدون برخورد عوض شود
+  function observeLayer(el) {
+    if (!el) return;
+    const obs = new MutationObserver(function () {
+      if (el.dataset.cfStars !== '1') {
+        refreshAll();
+      }
+    });
+    obs.observe(el, { childList: true });
+  }
+
+  setTimeout(function () {
+    observeLayer(document.getElementById('nightSkyMain'));
+    const viewer = document.getElementById('poemViewer');
+    if (viewer) observeLayer(viewer.querySelector('.poem-sky-layer'));
+  }, 200);
+
+  // باز شدن صفحه شعر دوباره ستاره‌ها را بسازد
+  const viewer = document.getElementById('poemViewer');
+  if (viewer) {
+    const obsV = new MutationObserver(function () {
+      if (getComputedStyle(viewer).display !== 'none') {
+        setTimeout(buildPoemTriple, 60);
+      }
+    });
+    obsV.observe(viewer, { attributes: true, attributeFilter: ['style', 'class'] });
+  }
+})();
+      </script>/body>
 </html>
