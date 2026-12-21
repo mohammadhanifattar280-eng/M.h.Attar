@@ -3667,5 +3667,214 @@ d.innerHTML=defs+`<div class="yz-row"><div class="yz-it yz-back">${whole}</div><
     window.__mDozResetO();
   }, true);
 })();
+              </script><script id="dozPlayAsOScript">
+(function () {
+  window.addEventListener('click', function (e) {
+    const card = e.target.closest('.game-card');
+    if (!card) return;
+    const txt = (card.textContent || '').toLowerCase();
+    if (!(txt.includes('دوز') || txt.includes('❌') || txt.includes('⭕'))) return;
+
+    e.preventDefault();
+    e.stopPropagation();
+    e.stopImmediatePropagation();
+
+    const overlay = document.getElementById('mhaGameOverlay');
+    const titleEl = document.getElementById('mhaGTitle');
+    const bodyEl = document.getElementById('mhaGBody');
+    if (!overlay || !bodyEl) return;
+
+    overlay.classList.add('show');
+    document.body.style.overflow = 'hidden';
+    titleEl.textContent = 'بازی دوز (شما ⭕ هستید و اول شروع می‌کنید)';
+
+    let board = Array(9).fill('');
+    let turn = '⭕'; // شما اول بازی می‌کنید
+    let done = false;
+
+    bodyEl.innerHTML = `
+      <div id="mhaDozStatusO">نوبت: ⭕ (شما)</div>
+      <div class="mha-doz-grid" id="mhaDozGridO"></div>
+      <button class="mha-btn" onclick="window.__mDozResetO()">شروع دوباره</button>
+    `;
+
+    const gridEl = document.getElementById('mhaDozGridO');
+    const statusEl = document.getElementById('mhaDozStatusO');
+    const wins = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+
+    function checkWin(p) {
+      return wins.some(w => w.every(i => board[i] === p));
+    }
+
+    function renderDozO() {
+      gridEl.innerHTML = '';
+      board.forEach((v, i) => {
+        const d = document.createElement('div');
+        d.className = 'mha-doz-cell';
+        d.textContent = v;
+        d.onclick = () => {
+          if (done || board[i] || turn !== '⭕') return;
+          board[i] = '⭕';
+          renderDozO();
+          if (checkWin('⭕')) {
+            done = true;
+            statusEl.textContent = '⭕ شما برنده شدید!';
+            return;
+          }
+          if (board.every(x => x)) {
+            done = true;
+            statusEl.textContent = 'مساوی!';
+            return;
+          }
+          turn = '❌';
+          statusEl.textContent = 'نوبت: ❌ (کامپیوتر)';
+          setTimeout(aiMove, 250);
+        };
+        gridEl.appendChild(d);
+      });
+    }
+
+    function aiMove() {
+      if (done) return;
+      const empty = board.map((v, i) => v ? null : i).filter(v => v !== null);
+      if (!empty.length) return;
+      const idx = empty[Math.floor(Math.random() * empty.length)];
+      board[idx] = '❌';
+      renderDozO();
+      if (checkWin('❌')) {
+        done = true;
+        statusEl.textContent = '❌ کامپیوتر برنده شد!';
+        return;
+      }
+      if (board.every(x => x)) {
+        done = true;
+        statusEl.textContent = 'مساوی!';
+        return;
+      }
+      turn = '⭕';
+      statusEl.textContent = 'نوبت: ⭕ (شما)';
+    }
+
+    window.__mDozResetO = function () {
+      board = Array(9).fill('');
+      turn = '⭕';
+      done = false;
+      statusEl.textContent = 'نوبت: ⭕ (شما)';
+      renderDozO();
+    };
+
+    window.__mDozResetO();
+  }, true);
+})();
+              </script><script id="dozSmartOverrideNoDelete">
+(function () {
+  if (window.__dozSmartObserver) return;
+  window.__dozSmartObserver = true;
+
+  let starter = '⭕'; // نفر شروع‌کننده دست بعد (پیش‌فرض: شما)
+
+  function startNewDoz(bodyEl) {
+    let board = Array(9).fill('');
+    let turn = starter;
+    let done = false;
+
+    bodyEl.innerHTML = `
+      <div id="mhaDozStatusNew">نوبت: ${turn === '⭕' ? '⭕ (شما)' : '❌ (حریف)'}</div>
+      <div class="mha-doz-grid" id="mhaDozGridNew"></div>
+      <button class="mha-btn" onclick="window.__mDozResetNew()">شروع دوباره</button>
+    `;
+
+    const gridEl = document.getElementById('mhaDozGridNew');
+    const statusEl = document.getElementById('mhaDozStatusNew');
+    const wins = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+
+    function checkWin(p) {
+      return wins.some(w => w.every(i => board[i] === p));
+    }
+
+    function render() {
+      gridEl.innerHTML = '';
+      board.forEach((v, i) => {
+        const d = document.createElement('div');
+        d.className = 'mha-doz-cell';
+        d.textContent = v;
+        d.onclick = () => {
+          if (done || board[i] || turn !== '⭕') return;
+          board[i] = '⭕';
+          render();
+          if (checkWin('⭕')) {
+            done = true;
+            starter = '⭕';
+            statusEl.textContent = 'شما بردید! 🎉';
+            return;
+          }
+          if (board.every(x => x)) {
+            done = true;
+            statusEl.textContent = 'مساوی!';
+            return;
+          }
+          turn = '❌';
+          statusEl.textContent = 'نوبت: ❌ (حریف)';
+          setTimeout(aiMove, 250);
+        };
+        gridEl.appendChild(d);
+      });
+    }
+
+    function aiMove() {
+      if (done || turn !== '❌') return;
+      const empty = board.map((v, i) => v ? null : i).filter(v => v !== null);
+      if (!empty.length) return;
+      const idx = empty[Math.floor(Math.random() * empty.length)];
+      board[idx] = '❌';
+      render();
+      if (checkWin('❌')) {
+        done = true;
+        starter = '❌'; // دست بعد حریف اول شروع می‌کند
+        statusEl.textContent = 'حریف برد!';
+        return;
+      }
+      if (board.every(x => x)) {
+        done = true;
+        statusEl.textContent = 'مساوی!';
+        return;
+      }
+      turn = '⭕';
+      statusEl.textContent = 'نوبت: ⭕ (شما)';
+    }
+
+    window.__mDozResetNew = function () {
+      board = Array(9).fill('');
+      turn = starter;
+      done = false;
+      statusEl.textContent = turn === '⭕' ? 'نوبت: ⭕ (شما)' : 'نوبت: ❌ (حریف)';
+      render();
+      if (turn === '❌') {
+        setTimeout(aiMove, 350);
+      }
+    };
+
+    render();
+    if (turn === '❌') {
+      setTimeout(aiMove, 350);
+    }
+  }
+
+  function attachObserver() {
+    const bodyEl = document.getElementById('mhaGBody');
+    if (!bodyEl) {
+      setTimeout(attachObserver, 500);
+      return;
+    }
+    const obs = new MutationObserver(function () {
+      if (document.getElementById('mhaDozGridO') && !document.getElementById('mhaDozGridNew')) {
+        startNewDoz(bodyEl);
+      }
+    });
+    obs.observe(bodyEl, { childList: true, subtree: true });
+  }
+
+  attachObserver();
+})();
               </script>/body>
 </html>
