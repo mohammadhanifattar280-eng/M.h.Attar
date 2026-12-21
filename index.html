@@ -4059,5 +4059,270 @@ d.innerHTML=defs+`<div class="yz-row"><div class="yz-it yz-back">${whole}</div><
     initNightSky();
   }
 })();
+</script><style id="crescentFullNightStyle">
+  /* غیرفعال کردن ماه نصفه قبلی */
+  #nightSky { display: none !important; }
+
+  body[data-theme="dark"],
+  body[data-theme="yalda"] {
+    position: relative !important;
+  }
+  body[data-theme="dark"] nav,
+  body[data-theme="yalda"] nav {
+    z-index: 60 !important;
+  }
+  body[data-theme="dark"] header,
+  body[data-theme="dark"] main,
+  body[data-theme="dark"] .sections-wrapper,
+  body[data-theme="yalda"] header,
+  body[data-theme="yalda"] main,
+  body[data-theme="yalda"] .sections-wrapper {
+    position: relative !important;
+    z-index: 2 !important;
+  }
+
+  /* لایه ستاره‌های تمام‌صفحه از بالا تا پایین */
+  #nightSkyMain {
+    display: none;
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    min-height: 100vh;
+    pointer-events: none;
+    overflow: hidden;
+    z-index: 0;
+  }
+  body[data-theme="dark"] #nightSkyMain,
+  body[data-theme="yalda"] #nightSkyMain {
+    display: block;
+  }
+
+  /* ماه هلالی ثابت در بالای صفحه */
+  .crescent-moon-fixed {
+    display: none;
+    position: fixed;
+    top: 66px;
+    right: 14px;
+    width: 64px;
+    height: 64px;
+    z-index: 55;
+    pointer-events: none;
+    filter: drop-shadow(0 0 10px rgba(255, 240, 180, 0.85))
+            drop-shadow(0 0 26px rgba(255, 205, 80, 0.45));
+    animation: crescentFloat 6s ease-in-out infinite;
+  }
+  body[data-theme="dark"] .crescent-moon-fixed,
+  body[data-theme="yalda"] .crescent-moon-fixed {
+    display: block;
+  }
+  @keyframes crescentFloat {
+    0%, 100% { transform: translateY(0) rotate(-8deg); }
+    50% { transform: translateY(-4px) rotate(-8deg); }
+  }
+  @media (max-width: 600px) {
+    .crescent-moon-fixed {
+      top: 60px;
+      right: 10px;
+      width: 56px;
+      height: 56px;
+    }
+  }
+
+  /* استایل ستاره‌ها */
+  .sky-star {
+    position: absolute;
+    border-radius: 50%;
+    background: #ffffff;
+    box-shadow: 0 0 5px rgba(255,255,255,0.95),
+                0 0 12px rgba(255,235,160,0.7);
+    animation: skyTwinkle var(--dur, 3s) ease-in-out infinite;
+    animation-delay: var(--delay, 0s);
+  }
+  .sky-star.sparkle {
+    border-radius: 0;
+    background: #fff7cc;
+    clip-path: polygon(50% 0%, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0% 50%, 38% 38%);
+    box-shadow: none;
+    filter: drop-shadow(0 0 5px rgba(255,245,190,0.95));
+  }
+  @keyframes skyTwinkle {
+    0%, 100% { opacity: 0.25; transform: scale(0.78); }
+    50% { opacity: 1; transform: scale(1.2); }
+  }
+
+  /* استایل آسمان داخل صفحه شعر */
+  #poemViewer .poem-sky-layer {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+    z-index: 1;
+  }
+  #poemViewer .viewer-top,
+  #poemViewer .viewer-body {
+    position: relative !important;
+    z-index: 2 !important;
+  }
+  #poemViewer .viewer-top {
+    background: rgba(18, 4, 8, 0.72) !important;
+    backdrop-filter: blur(4px) !important;
+  }
+  #poemViewer .viewer-body {
+    background: rgba(36, 10, 16, 0.82) !important;
+    backdrop-filter: blur(3px) !important;
+  }
+  body:not([data-theme="dark"]):not([data-theme="yalda"]) #poemViewer .poem-sky-layer {
+    display: none !important;
+  }
+</style>
+
+<script id="crescentFullNightScript">
+(function () {
+  // حذف ماه نصفه قبلی
+  const oldSky = document.getElementById('nightSky');
+  if (oldSky) oldSky.remove();
+
+  // SVG ماه هلالی
+  const crescentSVG = `
+  <svg viewBox="0 0 100 100" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <radialGradient id="cMoonGlow" cx="50%" cy="50%" r="50%">
+        <stop offset="0%" stop-color="#fff8d6" stop-opacity="0.92"/>
+        <stop offset="45%" stop-color="#ffd97d" stop-opacity="0.38"/>
+        <stop offset="100%" stop-color="#ffd97d" stop-opacity="0"/>
+      </radialGradient>
+      <radialGradient id="cMoonBody" cx="32%" cy="32%" r="68%">
+        <stop offset="0%" stop-color="#fffff5"/>
+        <stop offset="55%" stop-color="#ffeaad"/>
+        <stop offset="100%" stop-color="#d9aa4a"/>
+      </radialGradient>
+      <mask id="cMoonMask">
+        <rect width="100" height="100" fill="black"/>
+        <circle cx="48" cy="52" r="31" fill="white"/>
+        <circle cx="65" cy="40" r="28" fill="black"/>
+      </mask>
+    </defs>
+    <circle cx="50" cy="50" r="47" fill="url(#cMoonGlow)"/>
+    <circle cx="48" cy="52" r="31" fill="url(#cMoonBody)" mask="url(#cMoonMask)"/>
+  </svg>`;
+
+  // ساختن ستاره
+  function createStarEl(leftPct, topPx, size, delay, dur, isSparkle) {
+    const el = document.createElement('span');
+    el.className = 'sky-star' + (isSparkle ? ' sparkle' : '');
+    const w = isSparkle ? size * 2.1 : size;
+    el.style.left = leftPct + '%';
+    el.style.top = topPx + 'px';
+    el.style.width = w + 'px';
+    el.style.height = w + 'px';
+    el.style.setProperty('--delay', delay + 's');
+    el.style.setProperty('--dur', dur + 's');
+    return el;
+  }
+
+  // ۱) ساخت آسمان کل صفحه (از بالا تا پایین)
+  function buildMainSky() {
+    let sky = document.getElementById('nightSkyMain');
+    if (!sky) {
+      sky = document.createElement('div');
+      sky.id = 'nightSkyMain';
+      sky.setAttribute('aria-hidden', 'true');
+      document.body.insertBefore(sky, document.body.firstChild);
+    }
+    sky.innerHTML = '';
+
+    const h = Math.max(
+      document.documentElement.scrollHeight,
+      document.body.scrollHeight,
+      window.innerHeight * 2
+    );
+    sky.style.height = h + 'px';
+
+    const area = window.innerWidth * h;
+    const count = Math.min(200, Math.max(70, Math.floor(area / 11500)));
+
+    let html = '';
+    for (let i = 0; i < count; i++) {
+      const left = (Math.random() * 98 + 1).toFixed(2);
+      const top = (Math.random() * (h - 40) + 15).toFixed(0);
+      const isSparkle = Math.random() < 0.22;
+      const size = isSparkle ? (4 + Math.random() * 3.5) : (1.8 + Math.random() * 2.6);
+      const delay = (Math.random() * 4).toFixed(2);
+      const dur = (2.4 + Math.random() * 2.8).toFixed(2);
+      html += `<span class="sky-star${isSparkle ? ' sparkle' : ''}"
+        style="left:${left}%;top:${top}px;width:${isSparkle ? size * 2 : size}px;height:${isSparkle ? size * 2 : size}px;--delay:${delay}s;--dur:${dur}s;"></span>`;
+    }
+    sky.innerHTML = html;
+  }
+
+  // ۲) ماه هلالی ثابت بالای صفحه
+  function ensureFixedMoon() {
+    if (document.querySelector('.crescent-moon-fixed')) return;
+    const m = document.createElement('div');
+    m.className = 'crescent-moon-fixed';
+    m.setAttribute('aria-hidden', 'true');
+    m.innerHTML = crescentSVG;
+    document.body.appendChild(m);
+  }
+
+  // ۳) آسمان داخل صفحه شعرها
+  function buildPoemSky() {
+    const viewer = document.getElementById('poemViewer');
+    if (!viewer) return;
+    let layer = viewer.querySelector('.poem-sky-layer');
+    if (!layer) {
+      layer = document.createElement('div');
+      layer.className = 'poem-sky-layer';
+      layer.setAttribute('aria-hidden', 'true');
+      viewer.insertBefore(layer, viewer.firstChild);
+    }
+    layer.innerHTML = '';
+    const count = 68;
+    let html = '';
+    for (let i = 0; i < count; i++) {
+      const left = (Math.random() * 98 + 1).toFixed(2);
+      const top = (Math.random() * 96 + 1).toFixed(2);
+      const isSparkle = Math.random() < 0.25;
+      const size = isSparkle ? (4 + Math.random() * 3.5) : (1.8 + Math.random() * 2.6);
+      const delay = (Math.random() * 4).toFixed(2);
+      const dur = (2.4 + Math.random() * 2.8).toFixed(2);
+      html += `<span class="sky-star${isSparkle ? ' sparkle' : ''}"
+        style="left:${left}%;top:${top}%;width:${isSparkle ? size * 2 : size}px;height:${isSparkle ? size * 2 : size}px;--delay:${delay}s;--dur:${dur}s;"></span>`;
+    }
+    layer.innerHTML = html;
+  }
+
+  function initAll() {
+    ensureFixedMoon();
+    buildMainSky();
+    buildPoemSky();
+
+    // بازسازی آسمان وقتی ارتفاع صفحه عوض شد یا شعر باز شد
+    let resizeTimer = null;
+    window.addEventListener('resize', function () {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(buildMainSky, 400);
+    });
+    setTimeout(buildMainSky, 1200);
+    setTimeout(buildMainSky, 3000);
+
+    const viewer = document.getElementById('poemViewer');
+    if (viewer) {
+      const obs = new MutationObserver(function () {
+        if (getComputedStyle(viewer).display !== 'none') {
+          buildPoemSky();
+        }
+      });
+      obs.observe(viewer, { attributes: true, attributeFilter: ['style', 'class'] });
+    }
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initAll);
+  } else {
+    initAll();
+  }
+})();
 </script>/body>
 </html>
