@@ -13366,5 +13366,264 @@ d.innerHTML=defs+`<div class="yz-row"><div class="yz-it yz-back">${whole}</div><
     }
   }, { passive: true });
 })();
+</script><style id="pqOnlineTTS79Style">
+  #pqSpeakBtn {
+    display: none !important;
+  }
+  #pqOnlineSpeakBtn {
+    margin: 0 auto 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    background: linear-gradient(180deg, #22c55e, #15803d);
+    color: #fff;
+    border: 1px solid #86efac;
+    border-radius: 999px;
+    padding: 8px 18px;
+    font-family: inherit;
+    font-size: 0.9rem;
+    font-weight: 800;
+    cursor: pointer;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+    transition: transform 0.12s ease, filter 0.2s ease;
+  }
+  #pqOnlineSpeakBtn:active {
+    transform: scale(0.96);
+  }
+  #pqOnlineSpeakBtn.speaking {
+    background: linear-gradient(180deg, #ef4444, #b91c1c);
+    border-color: #fca5a5;
+  }
+  #pqLine {
+    cursor: pointer;
+  }
+  #pqLine.online-playing {
+    box-shadow: 0 0 0 2px #fde047, 0 0 18px rgba(253, 224, 71, 0.5) !important;
+  }
+</style>
+
+<script id="pqOnlineTTS79Script">
+(function () {
+  if (window.__pqOnlineTTS79) return;
+  window.__pqOnlineTTS79 = true;
+
+  let audioEl = null;
+  let currentUrls = [];
+  let urlIndex = 0;
+  let isPlaying = false;
+  let isLoading = false;
+
+  function getOverlay() { return document.getElementById('poetQuizOverlay'); }
+  function getLineEl() { return document.getElementById('pqLine'); }
+  function getOnlineBtn() { return document.getElementById('pqOnlineSpeakBtn'); }
+
+  function ensureAudio() {
+    if (audioEl) return audioEl;
+    audioEl = document.getElementById('pqOnlineAudio');
+    if (!audioEl) {
+      audioEl = document.createElement('audio');
+      audioEl.id = 'pqOnlineAudio';
+      audioEl.style.display = 'none';
+      audioEl.preload = 'auto';
+      document.body.appendChild(audioEl);
+    }
+    window.__pqAudioRef = audioEl; // جلوگیری از GC
+    return audioEl;
+  }
+
+  function setBtnState(mode, text) {
+    const btn = getOnlineBtn();
+    if (!btn) return;
+    btn.classList.toggle('speaking', mode === 'playing');
+    if (text) btn.textContent = text;
+  }
+
+  function setLineGlow(on) {
+    const line = getLineEl();
+    if (line) line.classList.toggle('online-playing', on);
+  }
+
+  function resetUI() {
+    isPlaying = false;
+    isLoading = false;
+    setBtnState('idle', '🔊 خواندن بیت (آنلاین)');
+    setLineGlow(false);
+  }
+
+  function stopAudio() {
+    if (!audioEl) return;
+    try {
+      audioEl.pause();
+      audioEl.currentTime = 0;
+    } catch (e) {}
+    resetUI();
+  }
+
+  function buildUrls(text) {
+    const q = encodeURIComponent(text);
+    const uGtx = 'https://translate.googleapis.com/translate_tts?ie=UTF-8&client=gtx&tl=fa&q=' + q;
+    const uTw = 'https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=fa&q=' + q;
+    const proxy1 = 'https://api.codetabs.com/v1/proxy?quest=' + encodeURIComponent(uGtx);
+    const proxy2 = 'https://api.allorigins.win/raw?url=' + encodeURIComponent(uGtx);
+    return [uGtx, uTw, proxy1, proxy2];
+  }
+
+  function tryNextUrl() {
+    const audio = ensureAudio();
+    if (urlIndex >= currentUrls.length) {
+      isLoading = false;
+      isPlaying = false;
+      setLineGlow(false);
+      setBtnState('idle', '❌ پخش صدا ممکن نشد (اتصال را چک کنید)');
+      return;
+    }
+    const url = currentUrls[urlIndex++];
+    audio.src = url;
+    try { audio.load(); } catch (e) {}
+
+    const playPromise = audio.play();
+    if (playPromise && typeof playPromise.then === 'function') {
+      playPromise.then(function () {
+        // شروع پخش
+      }).catch(function () {
+        if (urlIndex < currentUrls.length) tryNextUrl();
+        else tryNextUrl(); // اتمام تلاش‌ها
+      });
+    }
+  }
+
+  function playOnlineTTS() {
+    const lineEl = getLineEl();
+    if (!lineEl) return;
+
+    // اگر در حال پخش است، متوقف کن
+    if (isPlaying || isLoading) {
+      stopAudio();
+      return;
+    }
+
+    const raw = (lineEl.textContent || '').trim();
+    if (!raw) return;
+
+    const textToRead = raw.replace(/\n+/g, '، ').replace(/\s+/g, ' ');
+    currentUrls = buildUrls(textToRead);
+    urlIndex = 0;
+    isPlaying = true;
+    isLoading = true;
+
+    setBtnState('playing', '⏳ در حال آماده‌سازی صدا...');
+    setLineGlow(true);
+
+    const audio = ensureAudio();
+    audio.referrerPolicy = 'no-referrer';
+
+    audio.onplaying = function () {
+      isLoading = false;
+      isPlaying = true;
+      setBtnState('playing', '⏹ توقف صدا');
+      setLineGlow(true);
+    };
+    audio.onended = function () {
+      resetUI();
+    };
+    audio.onerror = function () {
+      if (urlIndex < currentUrls.length) {
+        tryNextUrl();
+      } else {
+        resetUI();
+        setBtnState('idle', '❌ پخش صدا ممکن نشد');
+      }
+    };
+
+    tryNextUrl();
+  }
+
+  function ensureOnlineButton() {
+    const overlay = getOverlay();
+    const lineEl = getLineEl();
+    if (!overlay || !lineEl) return;
+
+    if (!document.getElementById('pqOnlineSpeakBtn')) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.id = 'pqOnlineSpeakBtn';
+      btn.textContent = '🔊 خواندن بیت (آنلاین)';
+      lineEl.insertAdjacentElement('afterend', btn);
+
+      btn.addEventListener('click', function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        playOnlineTTS();
+      });
+    }
+  }
+
+  // ساخت دکمه به محض باز شدن یا وجود بخش بازی
+  ensureOnlineButton();
+  setTimeout(ensureOnlineButton, 300);
+  setTimeout(ensureOnlineButton, 1000);
+  new MutationObserver(ensureOnlineButton).observe(document.body, { childList: true, subtree: true });
+
+  // کلیک روی خود کادر بیت (قبل از اینکه اسکریپت‌های قدیمی کلیک را بگیرند، با pointerdown)
+  window.addEventListener('pointerdown', function (e) {
+    const t = e.target;
+    if (!t || !t.closest) return;
+    const lineEl = getLineEl();
+    const overlay = getOverlay();
+    if (!lineEl || !overlay || !overlay.classList.contains('show')) return;
+
+    if (t === lineEl || lineEl.contains(t)) {
+      e.preventDefault();
+      e.stopPropagation();
+      e.stopImmediatePropagation();
+      playOnlineTTS();
+    }
+  }, true);
+
+  // قطع صدا هنگام انتخاب گزینه، بستن یا شروع دوباره
+  window.addEventListener('click', function (e) {
+    const t = e.target;
+    if (!t || !t.closest) return;
+    if (t.closest('#pqOptions .pq-opt-btn') || t.closest('#pqCloseBtn') || t.closest('#pqRestartBtn')) {
+      stopAudio();
+    }
+  }, true);
+
+  // قطع صدا وقتی متن سؤال عوض شد
+  function observeLineChanges() {
+    const lineEl = getLineEl();
+    if (!lineEl) return;
+    if (lineEl.dataset.onlineObs === '1') return;
+    lineEl.dataset.onlineObs = '1';
+
+    const obs = new MutationObserver(function () {
+      if (isPlaying || isLoading) stopAudio();
+    });
+    obs.observe(lineEl, { childList: true, subtree: true, characterData: true });
+  }
+  observeLineChanges();
+  setTimeout(observeLineChanges, 500);
+  setTimeout(observeLineChanges, 1500);
+
+  // اگر مودال بسته شد صدا قطع شود
+  function observeOverlayClose() {
+    const overlay = getOverlay();
+    if (!overlay) return;
+    if (overlay.dataset.closeObs === '1') return;
+    overlay.dataset.closeObs = '1';
+    const obs = new MutationObserver(function () {
+      if (!overlay.classList.contains('show')) {
+        stopAudio();
+      } else {
+        ensureOnlineButton();
+        observeLineChanges();
+      }
+    });
+    obs.observe(overlay, { attributes: true, attributeFilter: ['class', 'style'] });
+  }
+  observeOverlayClose();
+  setTimeout(observeOverlayClose, 500);
+})();
 </script>/body>
 </html>
