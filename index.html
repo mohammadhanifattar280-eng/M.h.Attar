@@ -5268,5 +5268,20 @@ d.innerHTML=defs+`<div class="yz-row"><div class="yz-it yz-back">${whole}</div><
     document.body.appendChild(el);
   }
 })();
-</script>/body>
+</script><style id="hideGoldenHeaderInYalda">
+  /* مخفی کردن بیت طلایی در تم یلدا */
+  body[data-theme="yalda"] #divineGoldenHeader {
+    display: none !important;
+  }
+
+  /* برگرداندن نوشته «یلدا مبارک» به جایگاه بهتر در تم یلدا */
+  body[data-theme="yalda"] .yalda-greeting {
+    top: 68px !important;
+  }
+  @media (max-width: 600px) {
+    body[data-theme="yalda"] .yalda-greeting {
+      top: 64px !important;
+    }
+  }
+</style>/body>
 </html>
