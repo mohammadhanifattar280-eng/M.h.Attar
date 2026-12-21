@@ -3876,5 +3876,22 @@ d.innerHTML=defs+`<div class="yz-row"><div class="yz-it yz-back">${whole}</div><
 
   attachObserver();
 })();
+              </script><script id="removeIntroLineScript">
+(function () {
+  function removeLine() {
+    document.querySelectorAll('p, div, span').forEach(function (el) {
+      if (el.children.length === 0 && el.textContent && el.textContent.indexOf('مجموعه‌ای از') !== -1) {
+        el.style.display = 'none';
+        el.remove();
+      }
+    });
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', removeLine);
+  } else {
+    removeLine();
+  }
+  setTimeout(removeLine, 400);
+})();
               </script>/body>
 </html>
