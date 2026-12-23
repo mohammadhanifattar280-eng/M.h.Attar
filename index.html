@@ -8109,5 +8109,813 @@
           x: Math.random() * W, y: -10 - Math.random() * 90,
           vx: (Math.random() - 0.5) * 2.5, vy: 1.0 + Math.random() * 2.4,
           size: 3 + Math.random() * 4,
-          color: ['#f43f5e', '#facc15', '#38bdf8', '#4ade80',</body>
+          color: ['#f43f5e', '#facc15', '#38bdf8', '#4ade80',<style id="bp106Style">
+.bp-wrap{display:flex;flex-direction:column;gap:8px}
+.bp-top{display:flex;justify-content:space-between;align-items:center;gap:6px;background:rgba(0,0,0,.38);border:1px solid var(--card-border,#555);border-radius:12px;padding:7px 10px;font-weight:800;font-size:.86rem}
+.bp-pill{background:rgba(255,255,255,.1);padding:3px 10px;border-radius:999px}
+.bp-timer{background:#0f172a;color:#fde047;border:1px solid #facc15;padding:3px 10px;border-radius:999px;font-variant-numeric:tabular-nums}
+.bp-canvas-box{position:relative;border-radius:14px;overflow:hidden;box-shadow:0 8px 24px rgba(0,0,0,.6);background:#050b18}
+#bpCanvas{width:100%;height:auto;display:block;touch-action:none}
+.bp-match-over{position:absolute;inset:0;background:rgba(5,10,22,.86);display:none;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;padding:14px;z-index:6}
+.bp-match-over.show{display:flex}
+.bp-over-title{font-size:1.25rem;font-weight:900;color:#fde047}
+.bp-over-score{font-weight:800;color:#fff}
+.bp-controls{display:flex;justify-content:space-between;align-items:center;gap:10px;direction:ltr;margin-top:2px}
+.bp-action-col{display:flex;flex-direction:column;gap:6px;flex:1;max-width:150px;direction:rtl}
+.bp-btn{position:relative;overflow:hidden;background:#e67e22;color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:11px;padding:9px 8px;font-family:inherit;font-size:.82rem;font-weight:800;cursor:pointer;touch-action:none;user-select:none;-webkit-tap-highlight-color:transparent}
+.bp-btn:active{transform:scale(.97)}
+.bp-btn.sprint-active{background:#16a34a!important;border-color:#86efac!important}
+.bp-charge-fill{position:absolute;left:0;bottom:0;top:0;width:0%;background:rgba(255,255,255,.35);pointer-events:none}
+.bp-joy-col{display:flex;flex-direction:column;align-items:center;gap:3px}
+.bp-joy-base{width:104px;height:104px;border-radius:50%;background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.24),rgba(15,23,42,.88) 72%);border:2px solid rgba(255,255,255,.42);position:relative;touch-action:none;user-select:none}
+.bp-joy-knob{width:44px;height:44px;border-radius:50%;background:radial-gradient(circle at 32% 28%,#fef08a,#f59e0b 55%,#b45309 100%);border:2px solid rgba(255,255,255,.72);position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:none}
+.bp-joy-hint{font-size:.66rem;opacity:.8;color:#fff}
+</style>
+
+<script id="bp106Script">
+(function () {
+  'use strict';
+  if (window.__bp106) return;
+  window.__bp106 = true;
+
+  function stopOld() {
+    ['__bp106Cleanup','__bp105Cleanup','__bp104Cleanup','__bpCleanup','__f11ProCleanup','__f11JoyCleanup','__f11Cleanup'].forEach(function (n) {
+      if (typeof window[n] === 'function') { try { window[n](); } catch (e) {} window[n] = null; }
+    });
+  }
+
+  /* ---------- صدا ---------- */
+  var ac = null;
+  function getAC() {
+    if (!ac) { var C = window.AudioContext || window.webkitAudioContext; if (C) ac = new C(); }
+    if (ac && ac.state === 'suspended') ac.resume().catch(function () {});
+    return ac;
+  }
+  function tone(f1, f2, d, t, v) { var c = getAC(); if (!c) return; var n = c.currentTime, o = c.createOscillator(), g = c.createGain(); o.type = t || 'sine'; o.frequency.setValueAtTime(f1, n); if (f2) o.frequency.exponentialRampToValueAtTime(f2, n + d); g.gain.setValueAtTime(v || 0.3, n); g.gain.exponentialRampToValueAtTime(0.001, n + d); o.connect(g).connect(c.destination); o.start(n); o.stop(n + d + 0.02); }
+  function noise(d, f, v) { var c = getAC(); if (!c) return; var n = c.currentTime, b = c.createBuffer(1, Math.max(1, c.sampleRate * d), c.sampleRate), x = b.getChannelData(0); for (var i = 0; i < x.length; i++) { var e = 1 - i / x.length; x[i] = (Math.random() * 2 - 1) * e * v; } var s = c.createBufferSource(); s.buffer = b; var bi = c.createBiquadFilter(); bi.type = 'lowpass'; bi.frequency.value = f || 1200; s.connect(bi).connect(c.destination); s.start(n); }
+  function sKick(p) { tone(170 + p * 50, 46, 0.12, 'sine', 0.4 + p * 0.18); noise(0.06, 900, 0.16); }
+  function sPass() { tone(140, 65, 0.08, 'triangle', 0.28); }
+  function sSave() { noise(0.1, 1500, 0.3); tone(220, 95, 0.1, 'triangle', 0.32); }
+  function sPost() { tone(880, 420, 0.2, 'square', 0.2); }
+  function sTackle() { noise(0.12, 600, 0.24); tone(120, 55, 0.09, 'sine', 0.3); }
+  function sWhistle(sh) { var c = getAC(); if (!c) return; var n = c.currentTime, d = sh ? 0.18 : 0.45, o = c.createOscillator(), g = c.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(2200, n); o.frequency.setValueAtTime(2350, n + 0.04); g.gain.setValueAtTime(0.15, n); g.gain.setValueAtTime(0.15, n + d - 0.04); g.gain.exponentialRampToValueAtTime(0.001, n + d); o.connect(g).connect(c.destination); o.start(n); o.stop(n + d + 0.02); }
+  function sGoal() { noise(0.45, 1400, 0.4); tone(520, 780, 0.22, 'triangle', 0.26); setTimeout(function () { tone(660, 880, 0.25, 'triangle', 0.23); }, 120); setTimeout(function () { noise(1.1, 850, 0.32); }, 180); }
+
+  /* ---------- جایگزینی کارت فوتبال ---------- */
+  function norm(s) { return (s || '').replace(/[\u200b\u200c\u0640\u200f\u200e\s]/g, ''); }
+
+  function hijack() {
+    var cards = document.querySelectorAll('.game-card');
+    for (var i = 0; i < cards.length; i++) {
+      var card = cards[i];
+      if (card.dataset.bp106 === '1') continue;
+      if (norm(card.textContent).indexOf('فوتبال') === -1) continue;
+
+      var clone = card.cloneNode(true);
+      clone.dataset.bp106 = '1';
+      clone.dataset.bp105 = '1';
+      clone.dataset.bp104 = '1';
+      clone.dataset.bpPatched = '1';
+      clone.dataset.f3dPatched = '1';
+
+      var w = document.createTreeWalker(clone, NodeFilter.SHOW_TEXT), n;
+      while ((n = w.nextNode())) {
+        if (n.nodeValue && norm(n.nodeValue).indexOf('فوتبال') !== -1) {
+          n.nodeValue = n.nodeValue.replace(/ف[\u200b\u200c\u0640\u200f\u200e\s]*و[\u200b\u200c\u0640\u200f\u200e\s]*ت[\u200b\u200c\u0640\u200f\u200e\s]*ب[\u200b\u200c\u0640\u200f\u200e\s]*ا[\u200b\u200c\u0640\u200f\u200e\s]*ل/g, 'ف\u200bوتبال');
+        }
+      }
+
+      clone.addEventListener('click', function (e) {
+        e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation();
+        openGame();
+      }, true);
+
+      if (card.parentNode) card.parentNode.replaceChild(clone, card);
+    }
+  }
+  hijack();
+  setTimeout(hijack, 400);
+  setTimeout(hijack, 1200);
+  setTimeout(hijack, 2500);
+  new MutationObserver(hijack).observe(document.body, { childList: true, subtree: true });
+
+  /* ---------- بازی ---------- */
+  function openGame() {
+    stopOld();
+    var overlay = document.getElementById('gameOverlay');
+    var titleEl = document.getElementById('gameTitle');
+    var bodyEl = document.getElementById('gameBody');
+    var closeBtn = document.getElementById('gameClose');
+    if (!overlay || !bodyEl) return;
+    if (overlay.classList.contains('show') && closeBtn) closeBtn.click();
+
+    overlay.classList.add('show');
+    document.body.style.overflow = 'hidden';
+    overlay.scrollTop = 0;
+    if (titleEl) titleEl.textContent = '⚽ فوتبال ۱۱ نفره';
+
+    bodyEl.innerHTML =
+      '<div class="bp-wrap">' +
+        '<div class="bp-top">' +
+          '<span class="bp-pill">شما <b id="bpA">0</b> - <b id="bpB">0</b> حریف</span>' +
+          '<span class="bp-timer" id="bpT">01:30</span>' +
+        '</div>' +
+        '<div class="bp-canvas-box">' +
+          '<canvas id="bpCanvas" width="480" height="340"></canvas>' +
+          '<div class="bp-match-over" id="bpOver">' +
+            '<div class="bp-over-title" id="bpOT"></div>' +
+            '<div class="bp-over-score" id="bpOS"></div>' +
+            '<button class="bp-btn" id="bpAgain" style="max-width:170px;padding:10px 18px;">🔄 بازی دوباره</button>' +
+          '</div>' +
+        '</div>' +
+        '<div class="bp-controls">' +
+          '<div class="bp-action-col">' +
+            '<button class="bp-btn" id="bpShoot">⚽ شوت (نگه دار)<span class="bp-charge-fill" id="bpChg"></span></button>' +
+            '<button class="bp-btn" id="bpPass" style="background:#0284c7">👟 پاس</button>' +
+            '<button class="bp-btn" id="bpSprint" style="background:#334155">⚡ سرعت / تکل</button>' +
+          '</div>' +
+          '<div class="bp-joy-col">' +
+            '<div class="bp-joy-base" id="bpJoy"><div class="bp-joy-knob" id="bpKnob"></div></div>' +
+            '<div class="bp-joy-hint">جوی‌استیک حرکت</div>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
+
+    var canvas = document.getElementById('bpCanvas');
+    var ctx = canvas.getContext('2d');
+    var W = 480, H = 340;
+
+    /* زمین بزرگ */
+    var PX = 2400, PY = 1400;
+    var GW = 520, GT = PY / 2 - GW / 2, GB = PY / 2 + GW / 2, MIDY = PY / 2;
+    var VW = 620, VH = 430;
+    var TOPY = 60, BOTY = 336;
+    var BR = 7;
+    var POSS = 34;
+
+    var speed = { GK: 2.0, DEF: 2.5, MID: 2.8, FWD: 3.0 };
+
+    var scoreA = 0, scoreB = 0, matchTime = 90, golden = false, ended = false;
+    var celeb = 0, goalMsg = '', shake = 0, netShake = 0;
+    var msgTxt = '', msgTimer = 0;
+    var running = true, raf = null, lastTs = 0, frames = 0;
+    var charging = false, chargePower = 0, sprintHeld = false, tackleCD = 0;
+    var camX = PX / 2, camY = PY / 2;
+    var noTouch = 0;
+    var owner = null;
+    var controlled = null;
+    var joyX = 0, joyY = 0, joyActive = false, joyPid = null;
+    var confetti = [];
+
+    var ball = { x: PX / 2, y: MIDY, vx: 0, vy: 0, z: 0, vz: 0, r: BR, rot: 0 };
+
+    function mkP(team, role, num, x, y) {
+      return { team: team, role: role, num: num, x: x, y: y, bx: x, by: y, dir: team === 'A' ? 0 : Math.PI, ph: Math.random() * 6.28, cd: 0, dive: 0, diveY: y, tack: 0 };
+    }
+    function mkTeam(team) {
+      var arr = [], isA = team === 'A';
+      var gx = isA ? 70 : PX - 70;
+      var dx = isA ? 420 : PX - 420;
+      var mx = isA ? 850 : PX - 850;
+      var fx = isA ? 1400 : PX - 1400;
+      arr.push(mkP(team, 'GK', 1, gx, MIDY));
+      [0.16, 0.38, 0.62, 0.84].forEach(function (f, i) { arr.push(mkP(team, 'DEF', 2 + i, dx, PY * f)); });
+      [0.2, 0.4, 0.6, 0.8].forEach(function (f, i) { arr.push(mkP(team, 'MID', 6 + i, mx, PY * f)); });
+      [0.35, 0.65].forEach(function (f, i) { arr.push(mkP(team, 'FWD', 10 + i, fx, PY * f)); });
+      return arr;
+    }
+    var teamA = mkTeam('A'), teamB = mkTeam('B'), allP = teamA.concat(teamB);
+
+    function clampP(p) { p.x = Math.max(20, Math.min(PX - 20, p.x)); p.y = Math.max(20, Math.min(PY - 20, p.y)); }
+
+    function proj(wx, wy) {
+      var ny = (wy - (camY - VH / 2)) / VH;
+      var nx = (wx - camX) / (VW / 2);
+      var pw = 0.55 + 0.45 * Math.max(0, Math.min(1, ny));
+      var sx = W / 2 + nx * (W / 2) * pw;
+      var sy = TOPY + ny * (BOTY - TOPY);
+      return { x: sx, y: sy, sc: (W / VW) * pw };
+    }
+    function projZ(wx, wy, wz) { var p = proj(wx, wy); return { x: p.x, y: p.y - wz * p.sc, sc: p.sc }; }
+
+    function msg(t) { msgTxt = t; msgTimer = 90; }
+
+    function nearestA() {
+      var best = teamA[0], bd = 1e9;
+      for (var i = 0; i < teamA.length; i++) {
+        var p = teamA[i], d = Math.hypot(p.x - ball.x, p.y - ball.y);
+        if (d < bd) { bd = d; best = p; }
+      }
+      return best;
+    }
+
+    function reset(kick) {
+      allP.forEach(function (p) { p.x = p.bx; p.y = p.by; p.cd = 0; p.dive = 0; p.tack = 0; p.dir = p.team === 'A' ? 0 : Math.PI; });
+      ball.x = PX / 2; ball.y = MIDY; ball.vx = 0; ball.vy = 0; ball.z = 0; ball.vz = 0; ball.rot = 0;
+      owner = null; noTouch = 0;
+      camX = PX / 2; camY = PY / 2;
+      var tm = kick === 'B' ? teamB : teamA;
+      var mid = tm.filter(function (p) { return p.role === 'MID'; })[0];
+      if (mid) { mid.x = PX / 2 + (kick === 'B' ? 30 : -30); mid.y = MIDY; }
+      controlled = nearestA();
+    }
+    function startMatch() {
+      scoreA = 0; scoreB = 0; matchTime = 90; golden = false; ended = false;
+      celeb = 0; goalMsg = ''; msgTxt = ''; msgTimer = 0; shake = 0; netShake = 0;
+      confetti.length = 0; charging = false; chargePower = 0;
+      var chg = document.getElementById('bpChg'); if (chg) chg.style.width = '0%';
+      document.getElementById('bpA').textContent = '0';
+      document.getElementById('bpB').textContent = '0';
+      document.getElementById('bpOver').classList.remove('show');
+      reset('A');
+      sWhistle(true);
+    }
+    document.getElementById('bpAgain').addEventListener('click', startMatch);
+
+    /* ---------- ورودی‌ها ---------- */
+    var joy = document.getElementById('bpJoy'), knob = document.getElementById('bpKnob');
+    function updJoy(e) {
+      var r = joy.getBoundingClientRect();
+      var dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
+      var maxR = r.width * 0.34, d = Math.hypot(dx, dy);
+      if (d > maxR) { dx = dx / d * maxR; dy = dy / d * maxR; }
+      joyX = dx / maxR; joyY = dy / maxR;
+      knob.style.transform = 'translate(calc(-50% + ' + dx.toFixed(1) + 'px), calc(-50% + ' + dy.toFixed(1) + 'px))';
+    }
+    joy.addEventListener('pointerdown', function (e) { e.preventDefault(); joyActive = true; joyPid = e.pointerId; try { joy.setPointerCapture(e.pointerId); } catch (err) {} updJoy(e); }, { passive: false });
+    joy.addEventListener('pointermove', function (e) { if (!joyActive || e.pointerId !== joyPid) return; e.preventDefault(); updJoy(e); }, { passive: false });
+    function resetJoy() { joyActive = false; joyPid = null; joyX = 0; joyY = 0; knob.style.transform = 'translate(-50%,-50%)'; }
+    joy.addEventListener('pointerup', resetJoy);
+    joy.addEventListener('pointercancel', resetJoy);
+
+    var bShoot = document.getElementById('bpShoot');
+    var bPass = document.getElementById('bpPass');
+    var bSprint = document.getElementById('bpSprint');
+    var chgFill = document.getElementById('bpChg');
+
+    bShoot.addEventListener('pointerdown', function (e) { e.preventDefault(); if (ended || celeb > 0) return; charging = true; chargePower = 0; try { bShoot.setPointerCapture(e.pointerId); } catch (err) {} }, { passive: false });
+    function releaseShoot(e) {
+      if (e) e.preventDefault();
+      if (!charging) return;
+      charging = false;
+      var p = Math.max(0.35, chargePower);
+      chargePower = 0; chgFill.style.width = '0%';
+      doShoot(p);
+    }
+    bShoot.addEventListener('pointerup', releaseShoot);
+    bShoot.addEventListener('pointercancel', releaseShoot);
+
+    bPass.addEventListener('pointerdown', function (e) { e.preventDefault(); if (ended || celeb > 0) return; doPass(); }, { passive: false });
+
+    bSprint.addEventListener('pointerdown', function (e) { e.preventDefault(); sprintHeld = true; bSprint.classList.add('sprint-active'); if (tackleCD <= 0) doTackle(); }, { passive: false });
+    function relSprint() { sprintHeld = false; bSprint.classList.remove('sprint-active'); }
+    bSprint.addEventListener('pointerup', relSprint);
+    bSprint.addEventListener('pointercancel', relSprint);
+    bSprint.addEventListener('pointerleave', relSprint);
+
+    /* ---------- شوت و پاس ---------- */
+    function kicker() {
+      if (owner && owner.team === 'A') return owner;
+      return nearestA();
+    }
+    function ballNear(k) { return Math.hypot(k.x - ball.x, k.y - ball.y); }
+
+    function doShoot(power) {
+      if (!controlled || ended || celeb > 0) return;
+      var k = kicker();
+      if (owner && owner.team === 'B') { msg('توپ دست حریفه! با تکل بگیر'); return; }
+      if (ballNear(k) > 140) { msg('برو نزدیک توپ تا شوت کنی'); return; }
+      var aimY = MIDY + (joyActive ? joyY * 200 : (Math.random() - 0.5) * 140);
+      aimY = Math.max(GT + 45, Math.min(GB - 45, aimY));
+      var ang = Math.atan2(aimY - ball.y, (PX + 40) - ball.x);
+      var spd = 15 + power * 8;
+      ball.vx = Math.cos(ang) * spd; ball.vy = Math.sin(ang) * spd;
+      ball.vz = 2.5 + power * 2; ball.z = 10;
+      ball.x = k.x + Math.cos(ang) * 22; ball.y = k.y + Math.sin(ang) * 22;
+      if (owner) owner.cd = 20;
+      owner = null; noTouch = 26;
+      sKick(power);
+      msg(power > 0.75 ? 'شوت پرقدرت! ⚡' : 'شوت! ⚽');
+    }
+    function doPass() {
+      if (!controlled || ended || celeb > 0) return;
+      var k = kicker();
+      if (owner && owner.team === 'B') { msg('توپ دست حریفه!'); return; }
+      if (ballNear(k) > 140) { msg('برو نزدیک توپ تا پاس بدی'); return; }
+      var dx = joyActive ? joyX : 1, dy = joyActive ? joyY : 0;
+      var m = Math.hypot(dx, dy) || 1; dx /= m; dy /= m;
+      var best = null, bs = -1e9;
+      teamA.forEach(function (p) {
+        if (p === k) return;
+        var ax = p.x - k.x, ay = p.y - k.y, dd = Math.hypot(ax, ay);
+        if (dd < 60) return;
+        var sc = (ax / dd * dx + ay / dd * dy) * 120 - dd * 0.06 + (p.role === 'FWD' ? 25 : 0);
+        if (sc > bs) { bs = sc; best = p; }
+      });
+      if (!best) return;
+      var ang = Math.atan2(best.y - ball.y, best.x - ball.x);
+      ball.vx = Math.cos(ang) * 13; ball.vy = Math.sin(ang) * 13;
+      ball.vz = 1; ball.z = 5;
+      ball.x = k.x + Math.cos(ang) * 20; ball.y = k.y + Math.sin(ang) * 20;
+      if (owner) owner.cd = 10;
+      owner = null; noTouch = 20;
+      sPass();
+      msg('پاس!');
+    }
+    function doTackle() {
+      if (!controlled || ended) return;
+      tackleCD = 55; controlled.tack = 16;
+      sTackle();
+      if (owner && owner.team === 'B' && Math.hypot(controlled.x - owner.x, controlled.y - owner.y) < 75) {
+        var ang = Math.atan2(owner.y - controlled.y, owner.x - controlled.x);
+        controlled.x += Math.cos(ang) * 45; controlled.y += Math.sin(ang) * 45;
+        clampP(controlled);
+        if (Math.hypot(controlled.x - ball.x, controlled.y - ball.y) < 60) {
+          owner.cd = 35; owner = controlled; controlled.cd = 8;
+          msg('تکل موفق!');
+        }
+      }
+    }
+
+    /* ---------- حرکت ---------- */
+    function move(p, tx, ty, sp, dt) {
+      var dx = tx - p.x, dy = ty - p.y, d = Math.hypot(dx, dy);
+      if (d > 2) {
+        var st = Math.min(d, sp * dt);
+        p.x += dx / d * st; p.y += dy / d * st;
+        p.dir = Math.atan2(dy, dx);
+        p.ph += 0.3 * dt;
+        clampP(p);
+      }
+    }
+
+    function updateUser(dt) {
+      if (!controlled || ended || celeb > 0) return;
+      var mag = Math.hypot(joyX, joyY);
+      if (mag >= 0.12) {
+        var nx = joyX / mag, ny = joyY / mag;
+        var sp = speed[controlled.role];
+        if (sprintHeld) sp *= 1.3;
+        if (controlled.tack > 0) sp *= 1.4;
+        sp *= Math.min(1.25, Math.max(0.5, mag));
+        controlled.x += nx * sp * dt; controlled.y += ny * sp * dt;
+        controlled.dir = Math.atan2(ny, nx);
+        controlled.ph += 0.35 * dt;
+        clampP(controlled);
+      }
+    }
+
+    /* ---------- گل ---------- */
+    function goal(team) {
+      if (team === 'A') scoreA++; else scoreB++;
+      document.getElementById('bpA').textContent = scoreA;
+      document.getElementById('bpB').textContent = scoreB;
+      celeb = 105; goalMsg = team === 'A' ? '⚽ گل برای تیم شما! 🎉' : '⚽ گل برای حریف! 😢';
+      shake = 24; netShake = 1;
+      ball.vx = 0; ball.vy = 0; ball.z = 0; ball.vz = 0; owner = null;
+      sGoal();
+      for (var i = 0; i < 60; i++) {
+        confetti.push({ x: Math.random() * W, y: -10 - Math.random() * 80, vx: (Math.random() - 0.5) * 2.5, vy: 1 + Math.random() * 2.2, s: 3 + Math.random() * 4, c: ['#f43f5e', '#facc15', '#38bdf8', '#4ade80', '#c084fc', '#fb923c'][i % 6], r: Math.random() * 3, vr: (Math.random() - 0.5) * 0.25 });
+      }
+      if (golden) setTimeout(endMatch, 1200);
+    }
+    function endMatch() {
+      ended = true; sWhistle(false);
+      var t = document.getElementById('bpOT'), s = document.getElementById('bpOS');
+      if (scoreA > scoreB) { t.textContent = '🏆 پیروزی تیم شما!'; t.style.color = '#4ade80'; }
+      else if (scoreA < scoreB) { t.textContent = '😢 باخت تیم شما'; t.style.color = '#f87171'; }
+      else { t.textContent = '🤝 مساوی شد'; t.style.color = '#fde047'; }
+      s.textContent = 'نتیجه: شما ' + scoreA + ' - ' + scoreB + ' حریف';
+      document.getElementById('bpOver').classList.add('show');
+    }
+
+    /* ---------- هوش مصنوعی ---------- */
+    function aiTeam(team, dt) {
+      var name = team[0].team, isA = name === 'A';
+      var dir = isA ? 1 : -1;
+      var oppX = isA ? PX : 0, ownX = isA ? 0 : PX;
+      var teamHasBall = owner && owner.team === name;
+
+      var chaser = null, cd = 1e9;
+      team.forEach(function (p) {
+        if (p.role === 'GK') return;
+        if (name === 'A' && p === controlled) return;
+        if (p === owner) return;
+        var d = Math.hypot(p.x - ball.x, p.y - ball.y);
+        if (d < cd) { cd = d; chaser = p; }
+      });
+
+      team.forEach(function (p) {
+        if (p.cd > 0) p.cd -= dt;
+        if (p.tack > 0) p.tack -= dt;
+        if (name === 'A' && p === controlled) return;
+
+        var sp = speed[p.role];
+
+        if (p.role === 'GK') {
+          var strong = isA;
+          var mul = strong ? 5 : 0.4;
+          var diveR = strong ? 330 : 45;
+          var blockR = strong ? 62 : 15;
+          var gSp = speed.GK * mul;
+
+          if (p.dive > 0) {
+            p.dive -= dt;
+            p.y += (p.diveY - p.y) * 0.4 * dt;
+            p.y = Math.max(GT + 10, Math.min(GB - 10, p.y));
+            return;
+          }
+          var ty = strong ? Math.max(GT + 14, Math.min(GB - 14, ball.y)) : MIDY + (ball.y - MIDY) * 0.4;
+          ty = Math.max(GT + 35, Math.min(GB - 35, ty));
+          var tx = ownX + (isA ? 38 : -22);
+          var dBG = Math.hypot(ball.x - ownX, ball.y - MIDY);
+          if (dBG < (strong ? 430 : 230)) tx = ownX + (isA ? 1 : -1) * Math.max(10, Math.min(120, Math.abs(ball.x - ownX)));
+          move(p, tx, ty, gSp, dt);
+
+          var db = Math.hypot(p.x - ball.x, p.y - ball.y);
+          var incoming = isA ? ball.vx < -2.5 : ball.vx > 2.5;
+          if (incoming && db < diveR && p.dive <= 0) {
+            p.dive = strong ? 26 : 10;
+            p.diveY = Math.max(GT + 12, Math.min(GB - 12, ball.y + ball.vy * 2));
+            sSave();
+          }
+          if (db < blockR && ball.z < 80 && noTouch <= 0) {
+            var ang = Math.atan2(MIDY + (Math.random() - 0.5) * 400 - ball.y, (isA ? PX - 200 : 200) - ball.x);
+            var cs = strong ? 15 : 8;
+            ball.vx = Math.cos(ang) * cs; ball.vy = Math.sin(ang) * cs; ball.vz = 3; ball.z = 6;
+            ball.x = p.x + (isA ? 26 : -26); ball.y = p.y;
+            p.cd = strong ? 25 : 70; owner = null; noTouch = 16;
+            sSave();
+            msg(isA ? 'دروازه‌بان ما توپ را دور کرد!' : 'دروازه‌بان حریف توپ را دور کرد!');
+          }
+          return;
+        }
+
+        if (owner === p) {
+          var dGoal = Math.hypot(oppX - p.x, MIDY - p.y);
+          if (p.cd <= 0 && ((dGoal < 520 && Math.random() < 0.02 * dt) || (Math.abs(p.x - oppX) < 380 && Math.random() < 0.015 * dt))) {
+            var ay = Math.max(GT + 60, Math.min(GB - 60, MIDY + (Math.random() - 0.5) * (GW * 0.45)));
+            var ang2 = Math.atan2(ay - ball.y, oppX - ball.x);
+            var pw = isA ? 12 + Math.random() * 3 : 10 + Math.random() * 2;
+            ball.vx = Math.cos(ang2) * pw; ball.vy = Math.sin(ang2) * pw; ball.vz = 2.2; ball.z = 9;
+            ball.x = p.x + Math.cos(ang2) * 20; ball.y = p.y + Math.sin(ang2) * 20;
+            p.cd = 45; owner = null; noTouch = 22;
+            sKick(0.6);
+            msg(isA ? 'شوت تیم شما!' : 'شوت حریف!');
+            return;
+          }
+          if (p.cd <= 0 && Math.random() < 0.003 * dt) {
+            var mate = null, bs = -1e9;
+            team.forEach(function (m) {
+              if (m === p || m.role === 'GK') return;
+              var ax = m.x - p.x, ay2 = m.y - p.y, dd = Math.hypot(ax, ay2);
+              if (dd < 100 || dd > 560) return;
+              var sc = dir * ax - dd * 0.2 + (m.role === 'FWD' ? 70 : 0);
+              if (sc > bs) { bs = sc; mate = m; }
+            });
+            if (mate && bs > -60) {
+              var ang3 = Math.atan2(mate.y - ball.y, mate.x - ball.x);
+              var ps = isA ? 11 : 9;
+              ball.vx = Math.cos(ang3) * ps; ball.vy = Math.sin(ang3) * ps; ball.vz = 0.8; ball.z = 4;
+              ball.x = p.x + Math.cos(ang3) * 18; ball.y = p.y + Math.sin(ang3) * 18;
+              p.cd = 26; owner = null; noTouch = 18;
+              sPass();
+              msg('پاس به جلو!');
+              return;
+            }
+          }
+          var tY = MIDY + (p.by - MIDY) * 0.35;
+          var ang4 = Math.atan2(tY - p.y, oppX - p.x);
+          p.x += Math.cos(ang4) * sp * 0.95 * dt;
+          p.y += Math.sin(ang4) * sp * 0.95 * dt;
+          p.dir = ang4;
+          clampP(p);
+          return;
+        }
+
+        if (chaser === p && celeb <= 0 && !teamHasBall) {
+          move(p, ball.x, ball.y, sp * 1.0, dt);
+          var d2 = Math.hypot(p.x - ball.x, p.y - ball.y);
+          if (d2 < POSS + 4 && p.cd <= 0 && ball.z < 20 && noTouch <= 0) {
+            if (owner && owner.team !== name) {
+              if (Math.random() < 0.02 * dt) { owner.cd = 30; owner = p; p.cd = 12; sTackle(); }
+            } else if (!owner) {
+              owner = p; p.cd = 6;
+            }
+          }
+          return;
+        }
+
+        var tx2 = p.bx + (ball.x - PX / 2) * 0.35;
+        var ty2 = p.by + (ball.y - MIDY) * 0.28;
+        if (p.role === 'DEF') tx2 = p.bx + (ball.x - PX / 2) * 0.22;
+        if (p.role === 'FWD' && teamHasBall) tx2 += dir * 170;
+        if (p.role === 'MID' && teamHasBall) tx2 += dir * 80;
+        tx2 = Math.max(30, Math.min(PX - 30, tx2));
+        ty2 = Math.max(30, Math.min(PY - 30, ty2));
+        move(p, tx2, ty2, sp * 0.85, dt);
+      });
+    }
+
+    /* ---------- رسم ---------- */
+    function draw() {
+      var g = ctx.createLinearGradient(0, 0, 0, TOPY);
+      g.addColorStop(0, '#040814'); g.addColorStop(1, '#0d1f3c');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, W, TOPY);
+      for (var i = 0; i < 70; i++) {
+        var cx = (i * 25 + (frames * 0.05) % 25) % W;
+        var cy = 8 + (i % 4) * 9;
+        ctx.fillStyle = ['#f43f5e', '#38bdf8', '#facc15', '#a855f7', '#4ade80', '#fb923c'][i % 6];
+        ctx.fillRect(cx, cy, 3, 3);
+      }
+
+      var pg = ctx.createLinearGradient(0, TOPY, 0, H);
+      pg.addColorStop(0, '#0c5c24'); pg.addColorStop(1, '#0a4a1c');
+      ctx.fillStyle = pg; ctx.fillRect(0, TOPY, W, H - TOPY);
+
+      for (var s = 0; s < 12; s++) {
+        var xa = s * PX / 12, xb = (s + 1) * PX / 12;
+        var p1 = proj(xa, 0), p2 = proj(xb, 0), p3 = proj(xb, PY), p4 = proj(xa, PY);
+        ctx.fillStyle = s % 2 === 0 ? '#0f7c2b' : '#0c6a24';
+        ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.lineTo(p3.x, p3.y); ctx.lineTo(p4.x, p4.y); ctx.closePath(); ctx.fill();
+      }
+
+      ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = 1.6;
+      function line(wx1, wy1, wx2, wy2) { var a = proj(wx1, wy1), b = proj(wx2, wy2); ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); }
+      line(0, 0, PX, 0); line(PX, 0, PX, PY); line(PX, PY, 0, PY); line(0, PY, 0, 0);
+      line(PX / 2, 0, PX / 2, PY);
+      ctx.beginPath();
+      for (var k = 0; k <= 28; k++) {
+        var a2 = k / 28 * 6.283;
+        var pp = proj(PX / 2 + Math.cos(a2) * 150, MIDY + Math.sin(a2) * 150);
+        if (k === 0) ctx.moveTo(pp.x, pp.y); else ctx.lineTo(pp.x, pp.y);
+      }
+      ctx.stroke();
+      line(360, MIDY - 360, 360, MIDY + 360); line(0, MIDY - 360, 360, MIDY - 360); line(0, MIDY + 360, 360, MIDY + 360);
+      line(PX - 360, MIDY - 360, PX - 360, MIDY + 360); line(PX - 360, MIDY - 360, PX, MIDY - 360); line(PX - 360, MIDY + 360, PX, MIDY + 360);
+
+      drawGoal(true);
+      drawGoal(false);
+
+      var arr = allP.slice().sort(function (a, b) { return a.y - b.y; });
+      for (var j = 0; j < arr.length; j++) drawPlayer(arr[j]);
+      drawBall();
+      drawMini();
+
+      if (goalMsg) {
+        ctx.font = '900 24px Tahoma, sans-serif'; ctx.textAlign = 'center';
+        ctx.strokeStyle = 'rgba(0,0,0,.85)'; ctx.lineWidth = 6;
+        ctx.fillStyle = '#fde047';
+        ctx.strokeText(goalMsg, W / 2, H * 0.42);
+        ctx.fillText(goalMsg, W / 2, H * 0.42);
+      } else if (msgTxt && msgTimer > 0) {
+        ctx.font = '800 12px Tahoma, sans-serif'; ctx.textAlign = 'center';
+        var tw = ctx.measureText(msgTxt).width + 24;
+        ctx.fillStyle = 'rgba(0,0,0,.62)';
+        ctx.fillRect(W / 2 - tw / 2, TOPY + 8, tw, 22);
+        ctx.fillStyle = '#fff';
+        ctx.fillText(msgTxt, W / 2, TOPY + 23);
+      }
+
+      for (var q = 0; q < confetti.length; q++) {
+        var c = confetti[q];
+        ctx.save(); ctx.translate(c.x, c.y); ctx.rotate(c.r);
+        ctx.fillStyle = c.c; ctx.fillRect(-c.s / 2, -c.s / 2, c.s, c.s * 1.4);
+        ctx.restore();
+      }
+    }
+
+    function drawGoal(left) {
+      var gx = left ? 0 : PX, dx = left ? -42 : 42;
+      var h = 74;
+      var shakeX = netShake > 0 ? Math.sin(Date.now() / 30) * 4 * netShake : 0;
+      var a = projZ(gx, GT, h), b = projZ(gx, GB, h);
+      var c = projZ(gx + dx, GT, h), d = projZ(gx + dx, GB, h);
+      var a0 = proj(gx, GT), b0 = proj(gx, GB);
+      var c0 = proj(gx + dx, GT), d0 = proj(gx + dx, GB);
+
+      ctx.strokeStyle = 'rgba(255,255,255,.28)'; ctx.lineWidth = 1;
+      for (var i = 1; i < 8; i++) {
+        var f = i / 8;
+        var yy = GT + (GB - GT) * f;
+        var f1 = projZ(gx, yy, h), b1 = projZ(gx + dx, yy, h);
+        ctx.beginPath(); ctx.moveTo(f1.x, f1.y); ctx.lineTo(b1.x + shakeX, b1.y); ctx.stroke();
+        var bg = proj(gx + dx, yy);
+        ctx.beginPath(); ctx.moveTo(b1.x + shakeX, b1.y); ctx.lineTo(bg.x + shakeX, bg.y); ctx.stroke();
+      }
+
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 2.6;
+      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(c.x + shakeX, c.y); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(b.x, b.y); ctx.lineTo(d.x + shakeX, d.y); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(c.x + shakeX, c.y); ctx.lineTo(d.x + shakeX, d.y); ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(a0.x, a0.y); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(b.x, b.y); ctx.lineTo(b0.x, b0.y); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(c.x + shakeX, c.y); ctx.lineTo(c0.x, c0.y); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(d.x + shakeX, d.y); ctx.lineTo(d0.x, d0.y); ctx.stroke();
+    }
+
+    function drawPlayer(p) {
+      var pr = proj(p.x, p.y);
+      if (pr.x < -40 || pr.x > W + 40) return;
+      var r = 11 * pr.sc;
+      ctx.fillStyle = 'rgba(0,0,0,.3)';
+      ctx.beginPath(); ctx.ellipse(pr.x, pr.y + r * 0.5, r, r * 0.4, 0, 0, 6.283); ctx.fill();
+
+      var isA = p.team === 'A', isGK = p.role === 'GK';
+      var col = isGK ? (isA ? '#facc15' : '#a3e635') : (isA ? '#2563eb' : '#dc2626');
+      ctx.fillStyle = col;
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(pr.x - r * 0.55, pr.y - r * 0.5, r * 1.1, r * 1.5, r * 0.3);
+      else ctx.rect(pr.x - r * 0.55, pr.y - r * 0.5, r * 1.1, r * 1.5);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(0,0,0,.4)'; ctx.lineWidth = 1; ctx.stroke();
+
+      ctx.fillStyle = '#f5cfa6';
+      ctx.beginPath(); ctx.arc(pr.x, pr.y - r * 0.9, r * 0.55, 0, 6.283); ctx.fill();
+      ctx.fillStyle = '#3b2314';
+      ctx.beginPath(); ctx.arc(pr.x, pr.y - r * 1.0, r * 0.52, Math.PI, 6.283); ctx.fill();
+
+      ctx.fillStyle = isGK ? '#111' : '#fff';
+      ctx.font = '800 ' + Math.max(6, r * 0.7) + 'px Tahoma, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(p.num, pr.x, pr.y + r * 0.2);
+
+      if (p === controlled) {
+        ctx.strokeStyle = '#fde047'; ctx.lineWidth = 2.2;
+        ctx.beginPath(); ctx.ellipse(pr.x, pr.y + r * 0.4, r * 1.6, r * 0.8, 0, 0, 6.283); ctx.stroke();
+      }
+      if (p.dive > 0) {
+        ctx.strokeStyle = '#fde047'; ctx.lineWidth = 2;
+        ctx.strokeRect(pr.x - r, pr.y - r * 2, r * 2, r * 3);
+      }
+    }
+
+    function drawBall() {
+      var pr = proj(ball.x, ball.y);
+      var r = ball.r * pr.sc;
+      ctx.fillStyle = 'rgba(0,0,0,.35)';
+      ctx.beginPath(); ctx.ellipse(pr.x, pr.y + pr.sc * 2, r, r * 0.45, 0, 0, 6.283); ctx.fill();
+      var zOff = ball.z * pr.sc * 0.9;
+      ctx.save();
+      ctx.translate(pr.x, pr.y - zOff);
+      ctx.rotate(ball.rot);
+      var gg = ctx.createRadialGradient(-r * 0.3, -r * 0.3, 1, 0, 0, r);
+      gg.addColorStop(0, '#fff'); gg.addColorStop(0.75, '#e2e8f0'); gg.addColorStop(1, '#94a3b8');
+      ctx.fillStyle = gg;
+      ctx.beginPath(); ctx.arc(0, 0, r, 0, 6.283); ctx.fill();
+      ctx.strokeStyle = '#475569'; ctx.lineWidth = 0.8; ctx.stroke();
+      ctx.fillStyle = '#111827';
+      ctx.beginPath(); ctx.arc(0, 0, r * 0.34, 0, 6.283); ctx.fill();
+      ctx.restore();
+    }
+
+    function drawMini() {
+      var mw = 92, mh = 56, mx = W - mw - 6, my = 6;
+      ctx.fillStyle = 'rgba(0,0,0,.62)'; ctx.fillRect(mx - 2, my - 2, mw + 4, mh + 4);
+      ctx.fillStyle = '#0d5c26'; ctx.fillRect(mx + 2, my + 2, mw - 4, mh - 4);
+      ctx.strokeStyle = 'rgba(255,255,255,.5)'; ctx.lineWidth = 1;
+      ctx.strokeRect(mx, my, mw, mh);
+      ctx.beginPath(); ctx.moveTo(mx + mw / 2, my + 2); ctx.lineTo(mx + mw / 2, my + mh - 2); ctx.stroke();
+      var sx = (mw - 6) / PX, sy = (mh - 6) / PY;
+      allP.forEach(function (p) {
+        ctx.fillStyle = p === controlled ? '#fde047' : (p.team === 'A' ? '#38bdf8' : '#ef4444');
+        ctx.beginPath(); ctx.arc(mx + 3 + p.x * sx, my + 3 + p.y * sy, p === controlled ? 2.6 : 1.5, 0, 6.283); ctx.fill();
+      });
+      ctx.fillStyle = '#fff';
+      ctx.beginPath(); ctx.arc(mx + 3 + ball.x * sx, my + 3 + ball.y * sy, 1.8, 0, 6.283); ctx.fill();
+    }
+
+    /* ---------- حلقه ---------- */
+    function fmt(t) { var s = Math.max(0, Math.ceil(t)); return ('0' + Math.floor(s / 60)).slice(-2) + ':' + ('0' + (s % 60)).slice(-2); }
+
+    function loop(ts) {
+      if (!running) return;
+      raf = requestAnimationFrame(loop);
+      if (!lastTs) lastTs = ts;
+      var dt = Math.min(1.8, (ts - lastTs) / 16.67);
+      lastTs = ts; frames++;
+
+      if (charging) { chargePower = Math.min(1, chargePower + 0.03 * dt); chgFill.style.width = (chargePower * 100).toFixed(0) + '%'; }
+      if (tackleCD > 0) tackleCD -= dt;
+      if (shake > 0) shake -= dt;
+      if (netShake > 0) netShake = Math.max(0, netShake - 0.04 * dt);
+      if (msgTimer > 0) msgTimer -= dt;
+      if (noTouch > 0) noTouch -= dt;
+
+      if (!ended && celeb <= 0) {
+        matchTime -= dt / 60;
+        if (matchTime <= 0) {
+          if (scoreA === scoreB && !golden) { golden = true; matchTime = 0; sWhistle(true); msg('زمان تمام شد! گل طلایی...'); }
+          else { matchTime = 0; endMatch(); }
+        }
+      }
+      document.getElementById('bpT').textContent = fmt(matchTime);
+
+      if (celeb > 0) {
+        celeb -= dt;
+        confetti.forEach(function (c) { c.x += c.vx * dt; c.y += c.vy * dt; c.r += c.vr * dt; if (c.y > H + 10) { c.y = -10; c.x = Math.random() * W; } });
+        if (celeb <= 0 && !ended) { goalMsg = ''; confetti.length = 0; reset(scoreA > scoreB ? 'B' : 'A'); }
+      } else if (!ended) {
+        if (owner && owner.team === 'A') controlled = owner;
+        else {
+          var nb = nearestA();
+          if (!controlled || controlled.team !== 'A') controlled = nb;
+          else {
+            var dCur = Math.hypot(controlled.x - ball.x, controlled.y - ball.y);
+            var dNew = Math.hypot(nb.x - ball.x, nb.y - ball.y);
+            if (nb !== controlled && dNew < dCur - 30) controlled = nb;
+          }
+        }
+
+        updateUser(dt);
+        aiTeam(teamA, dt);
+        aiTeam(teamB, dt);
+
+        for (var i = 0; i < allP.length; i++) {
+          for (var j = i + 1; j < allP.length; j++) {
+            var a = allP[i], b = allP[j];
+            var dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 0.001;
+            if (d < 26) {
+              var pu = (26 - d) / 2, nx = dx / d, ny = dy / d;
+              a.x -= nx * pu; a.y -= ny * pu; b.x += nx * pu; b.y += ny * pu;
+              clampP(a); clampP(b);
+            }
+          }
+        }
+
+        if (owner) {
+          ball.x = owner.x + Math.cos(owner.dir) * 18;
+          ball.y = owner.y + Math.sin(owner.dir) * 18;
+          ball.vx = 0; ball.vy = 0; ball.z = 0; ball.vz = 0;
+        } else {
+          ball.x += ball.vx * dt; ball.y += ball.vy * dt;
+          ball.z += ball.vz * dt; ball.vz -= 0.22 * dt;
+          if (ball.z < 0) { ball.z = 0; ball.vz = -ball.vz * 0.4; if (Math.abs(ball.vz) < 0.5) ball.vz = 0; }
+          var fr = Math.pow(0.988, dt);
+          ball.vx *= fr; ball.vy *= fr;
+          if (Math.abs(ball.vx) < 0.04) ball.vx = 0;
+          if (Math.abs(ball.vy) < 0.04) ball.vy = 0;
+          ball.rot += Math.hypot(ball.vx, ball.vy) * 0.02 * dt;
+
+          if (noTouch <= 0 && ball.z < 20 && Math.hypot(ball.vx, ball.vy) < 9) {
+            var best = null, bd = 1e9;
+            for (var q = 0; q < allP.length; q++) {
+              var p2 = allP[q];
+              if (p2.cd > 0) continue;
+              var dd2 = Math.hypot(p2.x - ball.x, p2.y - ball.y);
+              if (dd2 < 34 && dd2 < bd) { bd = dd2; best = p2; }
+            }
+            if (best) { owner = best; best.cd = 6; }
+          }
+
+          if (ball.x < 0) {
+            if (ball.y > GT && ball.y < GB && ball.x < -4) { goal('B'); }
+            else if (ball.x < -10) { ball.x = -10; ball.vx = Math.abs(ball.vx) * 0.6; sPost(); msg('توپ به خط خورد و برگشت'); }
+          }
+          if (ball.x > PX) {
+            if (ball.y > GT && ball.y < GB && ball.x > PX + 4) { goal('A'); }
+            else if (ball.x > PX + 10) { ball.x = PX + 10; ball.vx = -Math.abs(ball.vx) * 0.6; sPost(); msg('توپ به خط خورد و برگشت'); }
+          }
+          if (ball.y < 0) { ball.y = 0; ball.vy = Math.abs(ball.vy) * 0.6; }
+          if (ball.y > PY) { ball.y = PY; ball.vy = -Math.abs(ball.vy) * 0.6; }
+        }
+      }
+
+      var tX = Math.max(VW / 2, Math.min(PX - VW / 2, ball.x));
+      var tY = Math.max(VH / 2, Math.min(PY - VH / 2, ball.y));
+      var kk = Math.min(1, 0.12 * dt);
+      camX += (tX - camX) * kk;
+      camY += (tY - camY) * kk;
+
+      ctx.save();
+      if (shake > 0) { var mg = Math.min(4, shake * 0.18); ctx.translate((Math.random() - 0.5) * mg, (Math.random() - 0.5) * mg); }
+      draw();
+      ctx.restore();
+    }
+
+    startMatch();
+    running = true;
+    lastTs = 0;
+    raf = requestAnimationFrame(loop);
+
+    window.__bp106Cleanup = function () {
+      running = false;
+      if (raf) cancelAnimationFrame(raf);
+      raf = null;
+      resetJoy();
+    };
+    window.__bp105Cleanup = window.__bp106Cleanup;
+
+    var ovObs = new MutationObserver(function () {
+      if (!overlay.classList.contains('show')) {
+        if (window.__bp106Cleanup) { window.__bp106Cleanup(); window.__bp106Cleanup = null; }
+        ovObs.disconnect();
+      }
+    });
+    ovObs.observe(overlay, { attributes: true, attributeFilter: ['class', 'style'] });
+  }
+})();
+</script></body>
 </html>
