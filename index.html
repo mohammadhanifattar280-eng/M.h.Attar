@@ -1830,5 +1830,97 @@ if(document.body.getAttribute('data-theme')==='dark') buildNight();
 
   render();
 })();
+</script><style>
+.cal-wrap{max-width:1000px;margin:0 auto;padding:8px 5% 30px;position:relative;z-index:2}
+#calendar .cal-header{display:flex;align-items:center;justify-content:space-between;cursor:pointer;user-select:none;padding:13px 16px;border-radius:14px;background:var(--card);border:1px solid var(--border);border-right:5px solid var(--accent);font-size:1.22rem;font-weight:800}
+#calendar .cal-arrow{color:var(--accent);font-size:1.1rem;transition:transform .25s}
+#calendar.open .cal-arrow{transform:rotate(180deg)}
+#calendar .cal-body{display:none;margin-top:14px}
+#calendar.open .cal-body{display:block}
+.cal-card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:14px}
+.cal-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;direction:ltr}
+.cal-title{font-weight:900;font-size:1.1rem;color:var(--accent);letter-spacing:.5px;cursor:pointer;user-select:none}
+.cal-nav{width:36px;height:36px;border-radius:50%;border:1px solid var(--border);background:rgba(128,128,128,.12);color:var(--text);font-size:1.3rem;font-weight:800;cursor:pointer;line-height:1;display:flex;align-items:center;justify-content:center;padding:0;font-family:inherit}
+.cal-nav:active{transform:scale(.94)}
+.cal-week{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-bottom:6px;text-align:center;font-size:.78rem;font-weight:800;color:var(--muted);direction:ltr}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;direction:ltr}
+.cal-cell{aspect-ratio:1;display:flex;align-items:center;justify-content:center;font-size:.92rem;font-weight:700;border-radius:10px;color:var(--text)}
+.cal-cell.empty{visibility:hidden}
+.cal-cell.weekend{color:var(--muted)}
+.cal-cell.today{background:var(--accent);color:#fff;font-weight:900;box-shadow:0 0 12px rgba(230,126,34,.5)}
+.cal-today{margin-top:12px;text-align:center;font-weight:800;font-size:.92rem;color:var(--accent);direction:ltr}
+</style>
+
+<div class="cal-wrap">
+  <section id="calendar">
+    <h2 class="cal-header" id="calToggle">
+      <span>تقویم میلادی</span>
+      <span class="cal-arrow">▼</span>
+    </h2>
+    <div class="cal-body">
+      <div class="cal-card">
+        <div class="cal-top">
+          <button class="cal-nav" id="calPrev" aria-label="prev">‹</button>
+          <div class="cal-title" id="calTitle" title="Back to today"></div>
+          <button class="cal-nav" id="calNext" aria-label="next">›</button>
+        </div>
+        <div class="cal-week">
+          <span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span>
+        </div>
+        <div class="cal-grid" id="calGrid"></div>
+        <div class="cal-today" id="calToday"></div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+(function(){
+  var monthsEN=['January','February','March','April','May','June','July','August','September','October','November','December'];
+  var daysEN=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+  var sec=document.getElementById('calendar');
+  var toggle=document.getElementById('calToggle');
+  var gridEl=document.getElementById('calGrid');
+  var titleEl=document.getElementById('calTitle');
+  var todayEl=document.getElementById('calToday');
+  if(!sec||!gridEl) return;
+
+  toggle.addEventListener('click', function(){ sec.classList.toggle('open'); });
+
+  var now=new Date();
+  var viewY=now.getFullYear(), viewM=now.getMonth();
+
+  function render(){
+    titleEl.textContent=monthsEN[viewM]+' '+viewY;
+    gridEl.innerHTML='';
+    var first=new Date(viewY,viewM,1).getDay();
+    var total=new Date(viewY,viewM+1,0).getDate();
+
+    for(var i=0;i<first;i++){
+      var e=document.createElement('div'); e.className='cal-cell empty'; gridEl.appendChild(e);
+    }
+    for(var d=1;d<=total;d++){
+      var dow=(first+d-1)%7;
+      var c=document.createElement('div');
+      c.className='cal-cell'+(dow===0||dow===6?' weekend':'');
+      c.textContent=d;
+      if(viewY===now.getFullYear() && viewM===now.getMonth() && d===now.getDate()) c.classList.add('today');
+      gridEl.appendChild(c);
+    }
+    var used=first+total;
+    var tail=(7-(used%7))%7;
+    for(var t=0;t<tail;t++){
+      var e2=document.createElement('div'); e2.className='cal-cell empty'; gridEl.appendChild(e2);
+    }
+
+    todayEl.textContent='Today: '+daysEN[now.getDay()]+' • '+now.getDate()+' '+monthsEN[now.getMonth()]+' '+now.getFullYear();
+  }
+
+  document.getElementById('calPrev').onclick=function(e){ e.stopPropagation(); viewM--; if(viewM<0){viewM=11;viewY--;} render(); };
+  document.getElementById('calNext').onclick=function(e){ e.stopPropagation(); viewM++; if(viewM>11){viewM=0;viewY++;} render(); };
+  titleEl.onclick=function(e){ e.stopPropagation(); viewY=now.getFullYear(); viewM=now.getMonth(); render(); };
+
+  render();
+})();
 </script></body>
 </html>
