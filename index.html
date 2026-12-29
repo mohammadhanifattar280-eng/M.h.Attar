@@ -2525,5 +2525,258 @@ if(document.body.getAttribute('data-theme')==='dark') buildNight();
 
   setMode('jalali');
 })();
-      </script></body>
+      </script><script>
+(function(){
+  /* ۱) پاک کردن تقویم‌های قبلی */
+  document.querySelectorAll('.cal-wrap, #calendar, #mhaCalWrap').forEach(function(el){ el.remove(); });
+  document.querySelectorAll('style').forEach(function(st){
+    if(st.textContent.indexOf('.cal-wrap') !== -1 || st.textContent.indexOf('#calendar') !== -1 || st.textContent.indexOf('mhaCal') !== -1){
+      st.remove();
+    }
+  });
+
+  /* ۲) استایل */
+  var css = `
+  #mhaCalWrap{max-width:1000px;margin:0 auto;padding:8px 5% 30px;position:relative;z-index:2}
+  #mhaCalendar .mha-cal-header{display:flex;align-items:center;justify-content:space-between;cursor:pointer;user-select:none;padding:13px 16px;border-radius:14px;background:var(--card);border:1px solid var(--border);border-right:5px solid var(--accent);font-size:1.22rem;font-weight:800}
+  #mhaCalendar .mha-cal-arrow{color:var(--accent);font-size:1.1rem;transition:transform .25s}
+  #mhaCalendar.open .mha-cal-arrow{transform:rotate(180deg)}
+  #mhaCalendar .mha-cal-body{display:none;margin-top:14px}
+  #mhaCalendar.open .mha-cal-body{display:block}
+  .mha-cal-picker{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+  .mha-cal-type-btn{background:var(--card);color:var(--text);border:1px solid var(--border);border-radius:14px;padding:13px 8px;font-family:inherit;font-size:.95rem;font-weight:800;cursor:pointer;transition:transform .12s,border-color .2s,color .2s}
+  .mha-cal-type-btn:active{transform:scale(.97)}
+  .mha-cal-type-btn.active{border-color:var(--accent);color:var(--accent);box-shadow:0 0 0 2px var(--accent) inset}
+  .mha-cal-card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:14px}
+  .mha-cal-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;direction:ltr}
+  .mha-cal-card.jalali .mha-cal-top{direction:rtl}
+  .mha-cal-title{font-weight:900;font-size:1.1rem;color:var(--accent);letter-spacing:.5px;cursor:pointer;user-select:none}
+  .mha-cal-nav{width:36px;height:36px;border-radius:50%;border:1px solid var(--border);background:rgba(128,128,128,.12);color:var(--text);font-size:1.3rem;font-weight:800;cursor:pointer;line-height:1;display:flex;align-items:center;justify-content:center;padding:0;font-family:inherit}
+  .mha-cal-nav:active{transform:scale(.94)}
+  .mha-cal-week{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-bottom:6px;text-align:center;font-size:.78rem;font-weight:800;color:var(--muted);direction:ltr}
+  .mha-cal-card.jalali .mha-cal-week{direction:rtl}
+  .mha-cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;direction:ltr}
+  .mha-cal-card.jalali .mha-cal-grid{direction:rtl}
+  .mha-cal-cell{aspect-ratio:1;display:flex;align-items:center;justify-content:center;font-size:.92rem;font-weight:700;border-radius:10px;color:var(--text);position:relative;user-select:none}
+  .mha-cal-cell.empty{visibility:hidden}
+  .mha-cal-cell.weekend{color:var(--muted)}
+  .mha-cal-cell.today{background:var(--accent);color:#fff;font-weight:900;box-shadow:0 0 12px rgba(230,126,34,.5)}
+  .mha-cal-cell.has-heart{font-size:1.05rem;line-height:1;filter:drop-shadow(0 1px 2px rgba(0,0,0,.35))}
+  .mha-cal-cell.today.has-heart{font-size:1.1rem}
+  .mha-cal-today{margin-top:12px;text-align:center;font-weight:800;font-size:.92rem;color:var(--accent);direction:ltr}
+  .mha-cal-card.jalali .mha-cal-today{direction:rtl}
+  `;
+  var styleEl = document.createElement('style');
+  styleEl.textContent = css;
+  document.head.appendChild(styleEl);
+
+  /* ۳) HTML */
+  var wrap = document.createElement('div');
+  wrap.id = 'mhaCalWrap';
+  wrap.innerHTML = `
+    <section id="mhaCalendar">
+      <h2 class="mha-cal-header" id="mhaCalToggle">
+        <span>تقویم</span>
+        <span class="mha-cal-arrow">▼</span>
+      </h2>
+      <div class="mha-cal-body">
+        <div class="mha-cal-picker">
+          <button type="button" class="mha-cal-type-btn" data-cal="greg">📅 تقویم میلادی</button>
+          <button type="button" class="mha-cal-type-btn" data-cal="jalali">🌙 تقویم شمسی</button>
+        </div>
+        <div class="mha-cal-card" id="mhaCalCard">
+          <div class="mha-cal-top">
+            <button class="mha-cal-nav" id="mhaCalPrev">‹</button>
+            <div class="mha-cal-title" id="mhaCalTitle"></div>
+            <button class="mha-cal-nav" id="mhaCalNext">›</button>
+          </div>
+          <div class="mha-cal-week" id="mhaCalWeek"></div>
+          <div class="mha-cal-grid" id="mhaCalGrid"></div>
+          <div class="mha-cal-today" id="mhaCalToday"></div>
+        </div>
+      </div>
+    </section>
+  `;
+  document.body.insertBefore(wrap, document.body.lastElementChild);
+
+  /* ۴) تبدیل تاریخ میلادی و شمسی */
+  function div(a,b){ return ~~(a/b); }
+  function mod(a,b){ return a - ~~(a/b)*b; }
+  var breaks=[-61,9,38,199,426,686,756,818,1111,1181,1210,1635,2060,2097,2192,2262,2324,2394,2456,3178];
+  function jalCal(jy, withoutLeap){
+    var bl=breaks.length, gy=jy+621, leapJ=-14, jp=breaks[0], jm, jump, leap, leapG, march, n, i;
+    for(i=1;i<bl;i+=1){
+      jm=breaks[i]; jump=jm-jp;
+      if(jy<jm) break;
+      leapJ=leapJ+div(jump,33)*8+div(mod(jump,33),4);
+      jp=jm;
+    }
+    n=jy-jp;
+    leapJ=leapJ+div(n,33)*8+div(mod(n,33)+3,4);
+    if(mod(jump,33)===4 && jump-n===4) leapJ+=1;
+    leapG=div(gy,4)-div((div(gy,100)+1)*3,4)-150;
+    march=20+leapJ-leapG;
+    if(!withoutLeap){
+      if(jump-n<6) n=n-jump+div(jump+4,33)*33;
+      leap=mod(mod(n+1,33)-1,4);
+      if(leap===-1) leap=4;
+    }
+    return {leap:leap, gy:gy, march:march};
+  }
+  function g2d(gy,gm,gd){
+    var d=div((gy+div(gm-8,6)+100100)*1461,4)+div(153*mod(gm+9,12)+2,5)+gd-34840408;
+    d=d-div(div(gy+100100+div(gm-8,6),100)*3,4)+752;
+    return d;
+  }
+  function d2g(jdn){
+    var j=4*jdn+139361631;
+    j=j+div(div(4*jdn+183187720,146097)*3,4)*4-3908;
+    var i=div(mod(j,1461),4)*5+308;
+    var gd=div(mod(i,153),5)+1;
+    var gm=mod(div(i,153),12)+1;
+    var gy=div(j,1461)-100100+div(8-gm,6);
+    return {gy:gy,gm:gm,gd:gd};
+  }
+  function j2d(jy,jm,jd){
+    var r=jalCal(jy,true);
+    return g2d(r.gy,3,r.march)+(jm-1)*31-div(jm,7)*(jm-7)+jd-1;
+  }
+  function d2j(jdn){
+    var gy=d2g(jdn).gy, jy=gy-621, r=jalCal(jy,false), jdn1f=g2d(gy,3,r.march), jd, jm, k;
+    k=jdn-jdn1f;
+    if(k>=0){
+      if(k<=185){ jm=1+div(k,31); jd=mod(k,31)+1; return {jy:jy,jm:jm,jd:jd}; }
+      else k-=186;
+    } else {
+      jy-=1; k+=179; if(r.leap===1) k+=1;
+    }
+    jm=7+div(k,30); jd=mod(k,30)+1;
+    return {jy:jy,jm:jm,jd:jd};
+  }
+  function jalaaliMonthLength(jy,jm){
+    if(jm<=6) return 31;
+    if(jm<=11) return 30;
+    return jalCal(jy,false).leap===0 ? 30 : 29;
+  }
+  function toFa(n){ var fa=['۰','۱','۲','۳','۴','۵','۶','۷','۸','۹']; return String(n).replace(/\d/g,function(d){return fa[+d];}); }
+
+  /* ۵) تاریخ‌های خاص شمسی (ماه و روز) */
+  var specialJalali = [
+    {jm:3, jd:19},  /* ۱۹ خرداد */
+    {jm:4, jd:14},  /* ۱۴ تیر */
+    {jm:4, jd:25},  /* ۲۵ تیر */
+    {jm:6, jd:14},  /* ۱۴ شهریور */
+    {jm:6, jd:26}   /* ۲۶ شهریور */
+  ];
+  function isSpecialJalali(jm, jd){
+    for(var i=0;i<specialJalali.length;i++){
+      if(specialJalali[i].jm === jm && specialJalali[i].jd === jd) return true;
+    }
+    return false;
+  }
+
+  /* ۶) منطق تقویم */
+  var monthsEN=['January','February','March','April','May','June','July','August','September','October','November','December'];
+  var daysEN=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+  var monthsFA=['فروردین','اردیبهشت','خرداد','تیر','مرداد','شهریور','مهر','آبان','آذر','دی','بهمن','اسفند'];
+  var daysFA=['شنبه','یکشنبه','دوشنبه','سه‌شنبه','چهارشنبه','پنجشنبه','جمعه'];
+
+  var sec=document.getElementById('mhaCalendar');
+  var card=document.getElementById('mhaCalCard');
+  var gridEl=document.getElementById('mhaCalGrid');
+  var titleEl=document.getElementById('mhaCalTitle');
+  var todayEl=document.getElementById('mhaCalToday');
+  var weekEl=document.getElementById('mhaCalWeek');
+  var btns=document.querySelectorAll('.mha-cal-type-btn');
+
+  var now=new Date();
+  var todayG={y:now.getFullYear(),m:now.getMonth(),d:now.getDate(),dow:now.getDay()};
+  var todayJ=d2j(g2d(todayG.y,todayG.m+1,todayG.d));
+
+  var mode='jalali';
+  var viewGY=todayG.y, viewGM=todayG.m;
+  var viewJY=todayJ.jy, viewJM=todayJ.jm;
+
+  sec.querySelector('.mha-cal-header').addEventListener('click', function(){ sec.classList.toggle('open'); });
+
+  function setMode(m){
+    mode=m;
+    btns.forEach(function(b){ b.classList.toggle('active', b.dataset.cal===m); });
+    card.classList.toggle('jalali', m==='jalali');
+    render();
+  }
+  btns.forEach(function(b){ b.addEventListener('click', function(){ setMode(b.dataset.cal); }); });
+
+  function renderGreg(){
+    titleEl.textContent=monthsEN[viewGM]+' '+viewGY;
+    weekEl.innerHTML='<span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span>';
+    gridEl.innerHTML='';
+    var first=new Date(viewGY,viewGM,1).getDay();
+    var total=new Date(viewGY,viewGM+1,0).getDate();
+    for(var i=0;i<first;i++){ var e=document.createElement('div'); e.className='mha-cal-cell empty'; gridEl.appendChild(e); }
+    for(var d=1;d<=total;d++){
+      var dow=(first+d-1)%7;
+      var jEq=d2j(g2d(viewGY,viewGM+1,d));
+      var hasHeart=isSpecialJalali(jEq.jm, jEq.jd);
+      var c=document.createElement('div');
+      c.className='mha-cal-cell'+(dow===0||dow===6?' weekend':'')+(hasHeart?' has-heart':'');
+      c.textContent = hasHeart ? '❤️' : d;
+      if(viewGY===todayG.y && viewGM===todayG.m && d===todayG.d) c.classList.add('today');
+      gridEl.appendChild(c);
+    }
+    var used=first+total, tail=(7-(used%7))%7;
+    for(var t=0;t<tail;t++){ var e2=document.createElement('div'); e2.className='mha-cal-cell empty'; gridEl.appendChild(e2); }
+    todayEl.textContent='Today: '+daysEN[todayG.dow]+' • '+todayG.d+' '+monthsEN[todayG.m]+' '+todayG.y;
+  }
+
+  function renderJalali(){
+    titleEl.textContent=monthsFA[viewJM-1]+' '+toFa(viewJY);
+    weekEl.innerHTML=daysFA.map(function(d){return '<span>'+d+'</span>';}).join('');
+    gridEl.innerHTML='';
+    var jdnFirst=j2d(viewJY,viewJM,1);
+    var gFirst=d2g(jdnFirst);
+    var dowFirst=new Date(gFirst.gy,gFirst.gm-1,gFirst.gd).getDay();
+    var offset=(dowFirst+1)%7;
+    var total=jalaaliMonthLength(viewJY,viewJM);
+
+    for(var i=0;i<offset;i++){ var e=document.createElement('div'); e.className='mha-cal-cell empty'; gridEl.appendChild(e); }
+    for(var d=1;d<=total;d++){
+      var col=(offset+d-1)%7;
+      var hasHeart=isSpecialJalali(viewJM, d);
+      var c=document.createElement('div');
+      c.className='mha-cal-cell'+(col===6?' weekend':'')+(hasHeart?' has-heart':'');
+      c.textContent = hasHeart ? '❤️' : toFa(d);
+      if(viewJY===todayJ.jy && viewJM===todayJ.jm && d===todayJ.jd) c.classList.add('today');
+      gridEl.appendChild(c);
+    }
+    var used=offset+total, tail=(7-(used%7))%7;
+    for(var t=0;t<tail;t++){ var e2=document.createElement('div'); e2.className='mha-cal-cell empty'; gridEl.appendChild(e2); }
+    var dowTodayFA=daysFA[(todayG.dow+1)%7];
+    todayEl.textContent='امروز: '+dowTodayFA+' • '+toFa(todayJ.jd)+' '+monthsFA[todayJ.jm-1]+' '+toFa(todayJ.jy);
+  }
+
+  function render(){ if(mode==='greg') renderGreg(); else renderJalali(); }
+
+  document.getElementById('mhaCalPrev').onclick=function(e){
+    e.stopPropagation();
+    if(mode==='greg'){ viewGM--; if(viewGM<0){viewGM=11;viewGY--;} }
+    else { viewJM--; if(viewJM<1){viewJM=12;viewJY--;} }
+    render();
+  };
+  document.getElementById('mhaCalNext').onclick=function(e){
+    e.stopPropagation();
+    if(mode==='greg'){ viewGM++; if(viewGM>11){viewGM=0;viewGY++;} }
+    else { viewJM++; if(viewJM>12){viewJM=1;viewJY++;} }
+    render();
+  };
+  titleEl.onclick=function(e){
+    e.stopPropagation();
+    if(mode==='greg'){ viewGY=todayG.y; viewGM=todayG.m; }
+    else { viewJY=todayJ.jy; viewJM=todayJ.jm; }
+    render();
+  };
+
+  setMode('jalali');
+})();
+                       </script></body>
 </html>
