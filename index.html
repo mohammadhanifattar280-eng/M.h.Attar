@@ -3499,5 +3499,616 @@ if(document.body.getAttribute('data-theme')==='dark') buildNight();
     });
   }
 })();
-                     </script></body>
+                     </script><script>
+(function(){
+  /* جلوگیری از تکرار در صورت پیست چندباره */
+  var oldStyle = document.getElementById('mhaExtraGamesStyle');
+  if(oldStyle) oldStyle.remove();
+  var oldModal = document.getElementById('mhaExtraModal');
+  if(oldModal) oldModal.remove();
+  document.querySelectorAll('[data-mha-extra-game]').forEach(function(el){ el.remove(); });
+
+  /* ۱) استایل بازی‌های جدید */
+  var style = document.createElement('style');
+  style.id = 'mhaExtraGamesStyle';
+  style.textContent = `
+    #mhaExtraModal{display:none;position:fixed;inset:0;z-index:800;background:var(--bg);color:var(--text);overflow-y:auto;padding:12px 12px 36px}
+    #mhaExtraModal.show{display:block}
+    .mha-eg-top{position:sticky;top:0;background:var(--nav);backdrop-filter:blur(6px);padding:8px 0 12px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--border);margin-bottom:12px;z-index:10}
+    .mha-eg-title{font-size:1.05rem;font-weight:800}
+    .mha-eg-box{max-width:460px;margin:0 auto;background:var(--card);border:1px solid var(--border);border-radius:16px;padding:12px;text-align:center}
+    .mha-eg-btn{background:var(--accent);color:#fff;border:none;border-radius:10px;padding:9px 16px;font-family:inherit;font-weight:700;cursor:pointer;margin:4px}
+    .mha-eg-btn:active{transform:scale(.97)}
+
+    /* بارون قلب */
+    .hr-top{display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;font-weight:800;font-size:.86rem;margin-bottom:8px;background:rgba(128,128,128,.12);border:1px solid var(--border);border-radius:12px;padding:6px 10px}
+    .hr-pill{background:rgba(255,255,255,.14);padding:2px 10px;border-radius:999px}
+    .hr-stage{position:relative;border-radius:14px;overflow:hidden;box-shadow:0 8px 22px rgba(0,0,0,.35);background:#ffe066}
+    #hrCanvas{width:100%;height:auto;display:block;touch-action:none}
+    .hr-over{position:absolute;inset:0;background:rgba(60,40,0,.82);display:none;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:14px;color:#fff;text-align:center;z-index:5}
+    .hr-over.show{display:flex}
+    .hr-over h3{color:#ffe066;font-size:1.25rem;font-weight:900}
+    .hr-pad{display:flex;justify-content:center;gap:10px;margin-top:8px}
+    .hr-arrow{width:68px;height:44px;border-radius:12px;border:1px solid var(--border);background:rgba(128,128,128,.15);color:var(--text);font-size:1.3rem;font-weight:900;cursor:pointer;touch-action:none;user-select:none}
+    .hr-arrow:active{transform:scale(.95);background:var(--accent);color:#fff}
+    .hr-tip{font-size:.76rem;opacity:.82;margin-top:6px}
+
+    /* بیت به‌هم‌ریخته */
+    .sv-stats{display:flex;justify-content:space-between;gap:6px;margin-bottom:10px;font-weight:800;font-size:.85rem}
+    .sv-pill{background:rgba(128,128,128,.16);border:1px solid var(--border);padding:3px 10px;border-radius:999px}
+    .sv-pill b{color:var(--accent)}
+    .sv-poet{font-size:.82rem;font-weight:800;color:var(--accent);margin-bottom:8px}
+    .sv-target{min-height:84px;border:2px dashed var(--border);border-radius:14px;background:rgba(128,128,128,.1);padding:10px;display:flex;flex-wrap:wrap;align-content:center;justify-content:center;gap:6px;margin-bottom:12px}
+    .sv-slot{font-size:.95rem;font-weight:800;padding:5px 10px;border-radius:10px;background:var(--accent);color:#fff}
+    .sv-placeholder{font-size:.86rem;color:var(--muted);font-weight:700}
+    .sv-bank{display:flex;flex-wrap:wrap;justify-content:center;gap:7px;margin-bottom:12px}
+    .sv-word{background:var(--card);color:var(--text);border:1px solid var(--border);border-radius:11px;padding:8px 12px;font-family:inherit;font-size:.93rem;font-weight:800;cursor:pointer;transition:transform .1s,opacity .2s}
+    .sv-word:active{transform:scale(.95)}
+    .sv-word.used{opacity:.28;pointer-events:none}
+    .sv-word.bad{animation:svShake .35s;border-color:#ef4444;color:#ef4444}
+    @keyframes svShake{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+    .sv-status{min-height:22px;font-weight:800;font-size:.88rem;margin-bottom:8px}
+  `;
+  document.head.appendChild(style);
+
+  /* ۲) مودال مشترک بازی‌های جدید */
+  var modal = document.createElement('div');
+  modal.id = 'mhaExtraModal';
+  modal.innerHTML =
+    '<div class="mha-eg-top">' +
+      '<strong class="mha-eg-title" id="mhaEgTitle">بازی</strong>' +
+      '<button class="red-close" id="mhaEgClose">✖ خروج</button>' +
+    '</div>' +
+    '<div class="mha-eg-box" id="mhaEgBox"></div>';
+  document.body.appendChild(modal);
+
+  var egTitle = document.getElementById('mhaEgTitle');
+  var egBox = document.getElementById('mhaEgBox');
+  var egClose = document.getElementById('mhaEgClose');
+  var egCleanup = null;
+
+  function stopExtraGame(){
+    if(egCleanup){ try{ egCleanup(); }catch(e){} egCleanup = null; }
+    modal.classList.remove('show');
+    document.body.style.overflow = '';
+    egBox.innerHTML = '';
+  }
+  egClose.addEventListener('click', stopExtraGame);
+
+  function openExtraGame(title, setup){
+    if(egCleanup){ try{ egCleanup(); }catch(e){} egCleanup = null; }
+    egTitle.textContent = title;
+    egBox.innerHTML = '';
+    modal.classList.add('show');
+    document.body.style.overflow = 'hidden';
+    modal.scrollTop = 0;
+    egCleanup = setup(egBox) || null;
+  }
+
+  /* ۳) صدای ساده */
+  var audioCtx = null;
+  function playTone(f1, f2, dur, type, vol){
+    try{
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if(!AC) return;
+      if(!audioCtx) audioCtx = new AC();
+      if(audioCtx.state === 'suspended') audioCtx.resume().catch(function(){});
+      var now = audioCtx.currentTime;
+      var osc = audioCtx.createOscillator();
+      var gain = audioCtx.createGain();
+      osc.type = type || 'sine';
+      osc.frequency.setValueAtTime(f1, now);
+      if(f2) osc.frequency.exponentialRampToValueAtTime(f2, now + dur);
+      gain.gain.setValueAtTime(vol || 0.22, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+      osc.connect(gain).connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + dur + 0.02);
+    }catch(e){}
+  }
+
+  /* ==================== بازی ۱: بارون قلب (پس‌زمینه زرد) ==================== */
+  function playHeartRain(){
+    openExtraGame('❤️ بارون قلب', function(box){
+      box.innerHTML =
+        '<div class="hr-top">' +
+          '<span class="hr-pill">امتیاز: <b id="hrScore">0</b></span>' +
+          '<span class="hr-pill">جان: <b id="hrLives">❣️❣️❣️</b></span>' +
+          '<span class="hr-pill">رکورد: <b id="hrBest">0</b></span>' +
+        '</div>' +
+        '<div class="hr-stage">' +
+          '<canvas id="hrCanvas" width="360" height="440"></canvas>' +
+          '<div class="hr-over" id="hrOver">' +
+            '<h3 id="hrOverTitle">باختی!</h3>' +
+            '<div id="hrOverTxt" style="font-size:.9rem;font-weight:800"></div>' +
+            '<button class="mha-eg-btn" id="hrAgain">🔄 بازی دوباره</button>' +
+          '</div>' +
+        '</div>' +
+        '<div class="hr-pad">' +
+          '<button class="hr-arrow" id="hrLeft">◀</button>' +
+          '<button class="hr-arrow" id="hrRight">▶</button>' +
+        '</div>' +
+        '<div class="hr-tip">انگشتت را روی صفحه بکش تا سبد را حرکت دهی • قلب و گل را بگیر، از 💣 و 💔 فرار کن!</div>';
+
+      var canvas = document.getElementById('hrCanvas');
+      var ctx = canvas.getContext('2d');
+      var W = 360, H = 440;
+      var scoreEl = document.getElementById('hrScore');
+      var livesEl = document.getElementById('hrLives');
+      var bestEl = document.getElementById('hrBest');
+      var overEl = document.getElementById('hrOver');
+      var overTitle = document.getElementById('hrOverTitle');
+      var overTxt = document.getElementById('hrOverTxt');
+
+      var best = 0;
+      try{ best = Number(localStorage.getItem('mha_heart_rain_best') || 0); }catch(e){}
+      bestEl.textContent = best;
+
+      var basketX = W / 2, basketW = 70, basketH = 20;
+      var score = 0, lives = 3, over = false;
+      var items = [], particles = [], frames = 0, spawnTimer = 0, spawnRate = 42;
+      var running = true, raf = null, lastTs = 0;
+      var movingLeft = false, movingRight = false;
+      var pointerX = null;
+
+      function reset(){
+        score = 0; lives = 3; over = false;
+        items = []; particles = []; frames = 0; spawnTimer = 0; spawnRate = 42;
+        basketX = W / 2; pointerX = null;
+        scoreEl.textContent = '0';
+        livesEl.textContent = '❣️❣️❣️';
+        overEl.classList.remove('show');
+        running = true; lastTs = 0;
+        if(raf) cancelAnimationFrame(raf);
+        raf = requestAnimationFrame(loop);
+      }
+
+      function spawnItem(){
+        var r = Math.random();
+        var type;
+        if(r < 0.45) type = 'heart';
+        else if(r < 0.68) type = 'pink';
+        else if(r < 0.80) type = 'rose';
+        else if(r < 0.91) type = 'broken';
+        else type = 'bomb';
+        items.push({
+          x: 24 + Math.random() * (W - 48),
+          y: -20,
+          vy: 2.1 + Math.random() * 1.8 + Math.min(2.2, score * 0.025),
+          type: type,
+          rot: (Math.random() - 0.5) * 0.6,
+          vr: (Math.random() - 0.5) * 0.04
+        });
+      }
+
+      function burst(x, y, color){
+        for(var i=0;i<10;i++){
+          particles.push({
+            x: x, y: y,
+            vx: (Math.random() - 0.5) * 4,
+            vy: -1 - Math.random() * 3,
+            a: 1, s: 2.5 + Math.random() * 3,
+            c: color || '#e11d48'
+          });
+        }
+      }
+
+      function updateLives(){
+        var str = '';
+        for(var i=0;i<Math.max(0,lives);i++) str += '❣️';
+        livesEl.textContent = str || '💔';
+      }
+
+      function finish(){
+        over = true;
+        var isRec = score > best;
+        if(isRec){
+          best = score;
+          bestEl.textContent = best;
+          try{ localStorage.setItem('mha_heart_rain_best', String(best)); }catch(e){}
+          playTone(660, 990, 0.22, 'triangle', 0.25);
+        } else {
+          playTone(220, 90, 0.3, 'sawtooth', 0.25);
+        }
+        overTitle.textContent = isRec ? '🎉 رکورد جدید!' : '💔 بازی تمام شد';
+        overTxt.textContent = 'امتیاز: ' + score + ' | رکورد: ' + best;
+        setTimeout(function(){ if(over) overEl.classList.add('show'); }, 250);
+      }
+
+      function loop(ts){
+        if(!running) return;
+        raf = requestAnimationFrame(loop);
+        if(!lastTs) lastTs = ts;
+        var dt = Math.min(2.2, (ts - lastTs) / 16.67);
+        lastTs = ts;
+        frames += dt;
+
+        if(!over){
+          if(movingLeft) basketX -= 5.2 * dt;
+          if(movingRight) basketX += 5.2 * dt;
+          if(pointerX !== null) basketX += (pointerX - basketX) * 0.22 * dt;
+          basketX = Math.max(basketW/2 + 4, Math.min(W - basketW/2 - 4, basketX));
+
+          spawnTimer -= dt;
+          if(spawnTimer <= 0){
+            spawnItem();
+            spawnTimer = Math.max(16, spawnRate - Math.min(18, score * 0.18));
+          }
+
+          for(var i=items.length-1; i>=0; i--){
+            var it = items[i];
+            it.y += it.vy * dt;
+            it.rot += it.vr * dt;
+
+            var catchY = H - 38;
+            if(it.y > catchY && it.y < catchY + 26 && Math.abs(it.x - basketX) < basketW/2 + 12){
+              items.splice(i,1);
+              if(it.type === 'heart'){
+                score += 1; playTone(760, 980, 0.09, 'sine', 0.2); burst(it.x, it.y, '#e11d48');
+              } else if(it.type === 'pink'){
+                score += 2; playTone(880, 1180, 0.11, 'triangle', 0.22); burst(it.x, it.y, '#ec4899');
+              } else if(it.type === 'rose'){
+                score += 3; playTone(980, 1320, 0.13, 'triangle', 0.24); burst(it.x, it.y, '#be123c');
+              } else if(it.type === 'broken'){
+                lives--; playTone(240, 120, 0.18, 'sawtooth', 0.24); burst(it.x, it.y, '#64748b');
+              } else {
+                lives -= 2; playTone(160, 60, 0.26, 'sawtooth', 0.3); burst(it.x, it.y, '#ea580c');
+              }
+              scoreEl.textContent = score;
+              updateLives();
+              if(lives <= 0){ lives = 0; finish(); }
+              continue;
+            }
+
+            if(it.y > H + 24){
+              items.splice(i,1);
+            }
+          }
+        }
+
+        for(var p=particles.length-1; p>=0; p--){
+          var pt = particles[p];
+          pt.x += pt.vx * dt;
+          pt.y += pt.vy * dt;
+          pt.vy += 0.08 * dt;
+          pt.a -= 0.03 * dt;
+          if(pt.a <= 0) particles.splice(p,1);
+        }
+
+        /* رسم پس‌زمینه زرد */
+        var bg = ctx.createLinearGradient(0,0,0,H);
+        bg.addColorStop(0, '#fff9db');
+        bg.addColorStop(0.5, '#ffe066');
+        bg.addColorStop(1, '#fcc419');
+        ctx.fillStyle = bg;
+        ctx.fillRect(0,0,W,H);
+
+        /* ستاره‌ها / جرقه‌های نارنجی ملایم روی زرد */
+        for(var s=0;s<28;s++){
+          var sx = (s * 73) % W;
+          var sy = (s * 47 + frames * 0.15) % H;
+          ctx.fillStyle = 'rgba(217,119,6,' + (0.15 + 0.25 * Math.abs(Math.sin(frames * 0.03 + s))) + ')';
+          ctx.beginPath();
+          ctx.arc(sx, sy, 1.6, 0, 6.283);
+          ctx.fill();
+        }
+
+        /* آیتم‌ها */
+        items.forEach(function(it){
+          ctx.save();
+          ctx.translate(it.x, it.y);
+          ctx.rotate(it.rot);
+          ctx.font = '24px serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          var emoji = it.type === 'heart' ? '❤️' :
+                      it.type === 'pink' ? '💖' :
+                      it.type === 'rose' ? '🌹' :
+                      it.type === 'broken' ? '💔' : '💣';
+          ctx.fillText(emoji, 0, 0);
+          ctx.restore();
+        });
+
+        /* ذرات */
+        particles.forEach(function(pt){
+          ctx.globalAlpha = Math.max(0, pt.a);
+          ctx.fillStyle = pt.c;
+          ctx.beginPath();
+          ctx.arc(pt.x, pt.y, pt.s, 0, 6.283);
+          ctx.fill();
+        });
+        ctx.globalAlpha = 1;
+
+        /* سبد */
+        var by = H - 26;
+        ctx.save();
+        ctx.translate(basketX, by);
+        var grd = ctx.createLinearGradient(0, -10, 0, 12);
+        grd.addColorStop(0, '#ff85a1');
+        grd.addColorStop(1, '#c9184a');
+        ctx.fillStyle = grd;
+        ctx.beginPath();
+        ctx.roundRect ? ctx.roundRect(-basketW/2, -10, basketW, 20, 10) : ctx.rect(-basketW/2, -10, basketW, 20);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(255,255,255,.85)';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.font = '15px serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('💝', 0, 0);
+        ctx.restore();
+
+        /* امتیاز روی صفحه (تیره برای خوانایی روی زرد) */
+        ctx.fillStyle = '#78350f';
+        ctx.font = '900 14px Tahoma, sans-serif';
+        ctx.textAlign = 'right';
+        ctx.fillText('❤️ ' + score, W - 12, 24);
+
+        if(over){
+          running = false;
+        }
+      }
+
+      /* کنترل لمسی و ماوس */
+      function moveFromPointer(e){
+        var r = canvas.getBoundingClientRect();
+        var x = (e.clientX - r.left) * (W / r.width);
+        pointerX = Math.max(10, Math.min(W - 10, x));
+      }
+      canvas.addEventListener('pointerdown', function(e){ e.preventDefault(); moveFromPointer(e); try{ canvas.setPointerCapture(e.pointerId); }catch(x){} }, {passive:false});
+      canvas.addEventListener('pointermove', function(e){ if(e.buttons || e.pointerType === 'touch' || pointerX !== null){ e.preventDefault(); moveFromPointer(e); } }, {passive:false});
+      canvas.addEventListener('pointerup', function(){ pointerX = null; });
+      canvas.addEventListener('pointercancel', function(){ pointerX = null; });
+
+      var bLeft = document.getElementById('hrLeft');
+      var bRight = document.getElementById('hrRight');
+      function startLeft(e){ e.preventDefault(); movingLeft = true; pointerX = null; }
+      function stopLeft(e){ if(e) e.preventDefault(); movingLeft = false; }
+      function startRight(e){ e.preventDefault(); movingRight = true; pointerX = null; }
+      function stopRight(e){ if(e) e.preventDefault(); movingRight = false; }
+      bLeft.addEventListener('pointerdown', startLeft, {passive:false});
+      bLeft.addEventListener('pointerup', stopLeft);
+      bLeft.addEventListener('pointercancel', stopLeft);
+      bLeft.addEventListener('pointerleave', stopLeft);
+      bRight.addEventListener('pointerdown', startRight, {passive:false});
+      bRight.addEventListener('pointerup', stopRight);
+      bRight.addEventListener('pointercancel', stopRight);
+      bRight.addEventListener('pointerleave', stopRight);
+
+      document.getElementById('hrAgain').addEventListener('click', reset);
+
+      reset();
+      return function(){ running = false; if(raf) cancelAnimationFrame(raf); };
+    });
+  }
+
+  /* ==================== بازی ۳: بیت به‌هم‌ریخته ==================== */
+  function playScrambledVerse(){
+    var verses = [
+      { poet: 'حافظ', text: 'دوش دیدم که ملائک در میخانه زدند' },
+      { poet: 'حافظ', text: 'گل آدم بسرشتند و به پیمانه زدند' },
+      { poet: 'حافظ', text: 'آسمان بار امانت نتوانست کشید' },
+      { poet: 'حافظ', text: 'قرعه کار به نام من دیوانه زدند' },
+      { poet: 'سعدی', text: 'به نام خداوند جان آفرین' },
+      { poet: 'سعدی', text: 'حکیم سخن در زبان آفرین' },
+      { poet: 'سعدی', text: 'ادیم زمین سفره عام اوست' },
+      { poet: 'سعدی', text: 'بر این خوان یغما چه دشمن چه دوست' },
+      { poet: 'جامی', text: 'خارکش پیری با دلق درشت' },
+      { poet: 'جامی', text: 'پشته خار همی برد به پشت' },
+      { poet: 'جامی', text: 'داد با این همه افتادگی ام' },
+      { poet: 'پروین اعتصامی', text: 'بلبلی گفت سحر با گل سرخ' },
+      { poet: 'پروین اعتصامی', text: 'هر گلی علت و عیبی دارد' },
+      { poet: 'پروین اعتصامی', text: 'گل بی علت و بی عیب خداست' }
+    ];
+
+    openExtraGame('🪶 بیت به‌هم‌ریخته', function(box){
+      box.innerHTML =
+        '<div class="sv-stats">' +
+          '<span class="sv-pill">امتیاز: <b id="svScore">0</b></span>' +
+          '<span class="sv-pill">مرحله: <b id="svRound">1</b></span>' +
+          '<span class="sv-pill">رکورد: <b id="svBest">0</b></span>' +
+        '</div>' +
+        '<div class="sv-poet" id="svPoet"></div>' +
+        '<div class="sv-target" id="svTarget"></div>' +
+        '<div class="sv-bank" id="svBank"></div>' +
+        '<div class="sv-status" id="svStatus"></div>' +
+        '<div>' +
+          '<button class="mha-eg-btn" id="svHint" style="background:#0284c7">💡 سرنخ</button>' +
+          '<button class="mha-eg-btn" id="svSkip" style="background:#64748b">⏭️ بیت بعد</button>' +
+          '<button class="mha-eg-btn" id="svRestart" style="background:#dc2626">🔄 شروع دوباره</button>' +
+        '</div>';
+
+      var scoreEl = document.getElementById('svScore');
+      var roundEl = document.getElementById('svRound');
+      var bestEl = document.getElementById('svBest');
+      var poetEl = document.getElementById('svPoet');
+      var targetEl = document.getElementById('svTarget');
+      var bankEl = document.getElementById('svBank');
+      var statusEl = document.getElementById('svStatus');
+
+      var score = 0, round = 1, best = 0;
+      try{ best = Number(localStorage.getItem('mha_verse_best') || 0); }catch(e){}
+      bestEl.textContent = best;
+
+      var currentWords = [];
+      var chosen = [];
+      var lastIndex = -1;
+      var locked = false;
+
+      function shuffle(arr){
+        var a = arr.slice();
+        for(var i=a.length-1;i>0;i--){
+          var j = Math.floor(Math.random()*(i+1));
+          var t = a[i]; a[i] = a[j]; a[j] = t;
+        }
+        return a;
+      }
+
+      function renderTarget(){
+        targetEl.innerHTML = '';
+        if(chosen.length === 0){
+          var ph = document.createElement('div');
+          ph.className = 'sv-placeholder';
+          ph.textContent = 'کلمه‌ها را به ترتیب درست لمس کنید...';
+          targetEl.appendChild(ph);
+          return;
+        }
+        chosen.forEach(function(w){
+          var sp = document.createElement('span');
+          sp.className = 'sv-slot';
+          sp.textContent = w;
+          targetEl.appendChild(sp);
+        });
+      }
+
+      function loadVerse(){
+        locked = false;
+        chosen = [];
+        statusEl.textContent = '';
+        statusEl.style.color = '';
+
+        var idx = Math.floor(Math.random() * verses.length);
+        while(idx === lastIndex && verses.length > 1){
+          idx = Math.floor(Math.random() * verses.length);
+        }
+        lastIndex = idx;
+
+        var v = verses[idx];
+        currentWords = v.text.trim().split(/\s+/);
+        poetEl.textContent = 'شاعر: ' + v.poet;
+        roundEl.textContent = round;
+
+        var shuffled = shuffle(currentWords);
+        bankEl.innerHTML = '';
+        shuffled.forEach(function(word){
+          var btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'sv-word';
+          btn.textContent = word;
+          btn.addEventListener('click', function(){ pickWord(word, btn); });
+          bankEl.appendChild(btn);
+        });
+
+        renderTarget();
+      }
+
+      function pickWord(word, btn){
+        if(locked || btn.classList.contains('used')) return;
+
+        var expected = currentWords[chosen.length];
+        if(word === expected){
+          btn.classList.add('used');
+          chosen.push(word);
+          renderTarget();
+          playTone(720, 940, 0.08, 'sine', 0.18);
+
+          if(chosen.length === currentWords.length){
+            locked = true;
+            score += 10;
+            scoreEl.textContent = score;
+            if(score > best){
+              best = score;
+              bestEl.textContent = best;
+              try{ localStorage.setItem('mha_verse_best', String(best)); }catch(e){}
+            }
+            statusEl.style.color = '#22c55e';
+            statusEl.textContent = '✅ آفرین! بیت کامل شد (+۱۰ امتیاز)';
+            playTone(880, 1320, 0.18, 'triangle', 0.24);
+            round++;
+            setTimeout(function(){ if(modal.classList.contains('show')) loadVerse(); }, 950);
+          }
+        } else {
+          btn.classList.add('bad');
+          playTone(220, 120, 0.15, 'sawtooth', 0.22);
+          statusEl.style.color = '#ef4444';
+          statusEl.textContent = '❌ کلمهٔ بعدی این نیست!';
+          setTimeout(function(){ btn.classList.remove('bad'); }, 380);
+        }
+      }
+
+      document.getElementById('svHint').addEventListener('click', function(){
+        if(locked) return;
+        var expected = currentWords[chosen.length];
+        if(!expected) return;
+        Array.from(bankEl.children).forEach(function(b){
+          if(!b.classList.contains('used') && b.textContent === expected){
+            b.style.boxShadow = '0 0 0 3px #facc15';
+            setTimeout(function(){ b.style.boxShadow = ''; }, 1100);
+          }
+        });
+        statusEl.style.color = '#facc15';
+        statusEl.textContent = '💡 کلمهٔ بعدی هایلایت شد';
+      });
+
+      document.getElementById('svSkip').addEventListener('click', function(){
+        if(locked) return;
+        round++;
+        loadVerse();
+      });
+
+      document.getElementById('svRestart').addEventListener('click', function(){
+        score = 0; round = 1;
+        scoreEl.textContent = '0';
+        loadVerse();
+      });
+
+      loadVerse();
+      return function(){};
+    });
+  }
+
+  /* ۴) اضافه کردن کارت‌ها به بخش بازی‌ها */
+  var grid = document.getElementById('gamesGrid');
+  if(grid){
+    var extraGames = [
+      {
+        id: 'heartRain',
+        thumb: '❤️🌧️',
+        title: 'بارون قلب',
+        start: playHeartRain,
+        help: '🎯 هدف: گرفتن قلب‌ها و گل‌ها و فرار از بمب و قلب شکسته.\n\n🕹️ انگشت را روی صفحه بکش (یا با دکمه‌های ◀ ▶ حرکت کن).\n• ❤️ = +۱ | 💖 = +۲ | 🌹 = +۳\n• 💔 = -۱ جان | 💣 = -۲ جان\n• سرعت با بالا رفتن امتیاز بیشتر می‌شود و رکورد ذخیره می‌ماند.'
+      },
+      {
+        id: 'scrambledVerse',
+        thumb: '🪶🧩',
+        title: 'بیت به‌هم‌ریخته',
+        start: playScrambledVerse,
+        help: '🎯 هدف: مرتب کردن کلمات یک بیت از شاعران.\n\n🕹️ کلمه‌ها را به ترتیب درست لمس کن.\n• هر بیت کامل = +۱۰ امتیاز\n• با دکمهٔ 💡 سرنخ می‌توانی کلمهٔ بعدی را ببینی.\n• رکورد در مرورگر ذخیره می‌شود.'
+      }
+    ];
+
+    extraGames.forEach(function(g){
+      var wrap = document.createElement('div');
+      wrap.className = 'g-wrap';
+      wrap.setAttribute('data-mha-extra-game', g.id);
+
+      var card = document.createElement('button');
+      card.type = 'button';
+      card.className = 'g-card';
+      card.innerHTML = '<div class="g-thumb">' + g.thumb + '</div><div class="g-title">' + g.title + '</div>';
+      card.addEventListener('click', g.start);
+
+      var hb = document.createElement('button');
+      hb.type = 'button';
+      hb.className = 'help-btn';
+      hb.textContent = '📖 راهنما';
+      hb.addEventListener('click', function(){
+        var hm = document.getElementById('helpModal');
+        var ht = document.getElementById('helpTitle');
+        var hbdy = document.getElementById('helpBody');
+        if(hm && ht && hbdy){
+          ht.textContent = 'راهنمای ' + g.title;
+          hbdy.textContent = g.help;
+          hm.classList.add('show');
+        }
+      });
+
+      wrap.appendChild(card);
+      wrap.appendChild(hb);
+      grid.appendChild(wrap);
+    });
+  }
+})();
+          </script></body>
 </html>
