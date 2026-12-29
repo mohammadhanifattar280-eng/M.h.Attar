@@ -3941,5 +3941,96 @@ input.addEventListener('keydown', function(e){
 
 setTimeout(function(){ input.focus(); }, 100);
 })();
+</script><script>
+(function(){
+'use strict';
+
+/* ===== رمزهای ورود ===== */
+var GATE_CODES = [
+  'شاه دل',
+  'k❤️',
+  'K❤️',
+  'Kdel',
+  'kdel'
+];
+
+function gateNorm(s){
+  return String(s||'')
+    .replace(/[\u064B-\u0652\u0670\u0640\u200c\u200e\u200f]/g,' ')
+    .replace(/ي/g,'ی').replace(/ك/g,'ک')
+    .replace(/[أإآ]/g,'ا').replace(/ة|ۀ/g,'ه')
+    .replace(/\s+/g,'')
+    .trim()
+    .toLowerCase();
+}
+
+var NORM_CODES = GATE_CODES.map(gateNorm);
+
+var style = document.createElement('style');
+style.textContent = `
+#mhaGate{position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;padding:20px;background:var(--bg,#cfe8f5);color:var(--text,#0d3b5c);font-family:'Vazirmatn',Tahoma,sans-serif;direction:rtl;overflow:hidden}
+#mhaGate .gate-box{width:100%;max-width:380px;background:var(--card,#f4fbff);border:1px solid var(--border,#9cc4dc);border-radius:20px;padding:24px 18px;text-align:center;box-shadow:0 18px 50px rgba(0,0,0,.35)}
+#mhaGate .gate-icon{font-size:2.6rem;line-height:1;margin-bottom:10px}
+#mhaGate h2{font-size:1.15rem;font-weight:900;color:var(--accent,#e67e22);margin:0 0 6px}
+#mhaGate p{font-size:.85rem;color:var(--muted,#4b6b82);font-weight:700;margin:0 0 16px;line-height:1.8}
+#mhaGate .gate-row{display:flex;gap:8px}
+#mhaGate input{flex:1;min-width:0;background:var(--bg,#cfe8f5);border:1.5px solid var(--border,#9cc4dc);border-radius:12px;padding:11px 12px;font-family:inherit;font-size:1rem;font-weight:800;color:var(--text,#0d3b5c);text-align:center;outline:none}
+#mhaGate input:focus{border-color:var(--accent,#e67e22);box-shadow:0 0 0 3px rgba(230,126,34,.18)}
+#mhaGate button{background:var(--accent,#e67e22);color:#fff;border:none;border-radius:12px;padding:0 18px;font-family:inherit;font-size:.95rem;font-weight:800;cursor:pointer;flex:0 0 auto}
+#mhaGate button:active{transform:scale(.96)}
+#mhaGate .gate-msg{min-height:22px;margin-top:10px;font-size:.85rem;font-weight:800;color:#ef4444}
+#mhaGate.shake .gate-box{animation:gateShake .38s}
+@keyframes gateShake{0%,100%{transform:translateX(0)}20%{transform:translateX(-7px)}40%{transform:translateX(7px)}60%{transform:translateX(-5px)}80%{transform:translateX(5px)}}
+body.mha-locked{overflow:hidden!important}
+`;
+document.head.appendChild(style);
+
+var ov = document.createElement('div');
+ov.id = 'mhaGate';
+ov.innerHTML = '' +
+  '<div class="gate-box">' +
+    '<div class="gate-icon">🔐</div>' +
+    '<h2>کد ورود را تایپ کنید</h2>' +
+    '<p>برای ورود به سایت، یکی از رمزهای معتبر را وارد نمایید.</p>' +
+    '<div class="gate-row">' +
+      '<input id="mhaGateInput" type="text" placeholder="کد ورود..." autocomplete="off" maxlength="40">' +
+      '<button id="mhaGateBtn" type="button">ورود</button>' +
+    '</div>' +
+    '<div class="gate-msg" id="mhaGateMsg"></div>' +
+  '</div>';
+
+document.body.appendChild(ov);
+document.body.classList.add('mha-locked');
+
+var input = document.getElementById('mhaGateInput');
+var btn   = document.getElementById('mhaGateBtn');
+var msg   = document.getElementById('mhaGateMsg');
+
+function unlock(){
+  document.body.classList.remove('mha-locked');
+  ov.remove();
+}
+
+function tryUnlock(){
+  var v = gateNorm(input.value);
+  if(NORM_CODES.indexOf(v) !== -1){
+    unlock();
+  } else {
+    msg.textContent = 'کد اشتباه است! دوباره تلاش کنید.';
+    ov.classList.remove('shake');
+    void ov.offsetWidth;
+    ov.classList.add('shake');
+    input.value = '';
+    input.focus();
+  }
+}
+
+btn.addEventListener('click', tryUnlock);
+input.addEventListener('keydown', function(e){
+  if(e.key === 'Enter'){ e.preventDefault(); tryUnlock(); }
+});
+
+setTimeout(function(){ input.focus(); }, 100);
+})();
 </script></body>
 </html>
