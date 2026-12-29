@@ -9266,5 +9266,1016 @@ if(document.body.getAttribute('data-theme')==='dark') buildNight();
   var pClose = document.getElementById('poemClose');
   if(pClose) pClose.addEventListener('click', function(){ glossBox.classList.remove('show'); });
 })();
-      </script></body>
+      </script><script>
+(function(){
+  /* ==================== پاک‌سازی نسخه‌های قبلی ==================== */
+  ['mhaPackStyle','mhaPackModal','mhaYaldaModal','mhaDarkClock','mhaGlossBox'].forEach(function(id){
+    var el = document.getElementById(id);
+    if(el) el.remove();
+  });
+  document.querySelectorAll('[data-mha-pack]').forEach(function(el){ el.remove(); });
+  if(window.__mhaPackIntervals){ window.__mhaPackIntervals.forEach(function(id){ clearInterval(id); }); }
+  window.__mhaPackIntervals = [];
+
+  var toFa = function(n){
+    var fa = ['۰','۱','۲','۳','۴','۵','۶','۷','۸','۹'];
+    return String(n).replace(/\d/g, function(d){ return fa[+d]; });
+  };
+  var pad2 = function(n){ return (n < 10 ? '0' : '') + n; };
+
+  /* ==================== صدای مشترک ==================== */
+  var audioCtx = null;
+  function playTone(f1, f2, dur, type, vol){
+    try{
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if(!AC) return;
+      if(!audioCtx) audioCtx = new AC();
+      if(audioCtx.state === 'suspended') audioCtx.resume().catch(function(){});
+      var now = audioCtx.currentTime;
+      var osc = audioCtx.createOscillator();
+      var gain = audioCtx.createGain();
+      osc.type = type || 'sine';
+      osc.frequency.setValueAtTime(f1, now);
+      if(f2) osc.frequency.exponentialRampToValueAtTime(f2, now + dur);
+      gain.gain.setValueAtTime(vol || 0.2, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+      osc.connect(gain).connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + dur + 0.02);
+    }catch(e){}
+  }
+
+  /* ==================== استایل‌ها ==================== */
+  var style = document.createElement('style');
+  style.id = 'mhaPackStyle';
+  style.textContent = `
+    /* ۱) ساعت زنده تم شب */
+    #mhaDarkClock{
+      display:none;
+      position:fixed;
+      top:118px;
+      left:14px;
+      z-index:90;
+      padding:6px 12px;
+      border-radius:14px;
+      background:rgba(11,16,32,.82);
+      border:1px solid rgba(56,189,248,.55);
+      box-shadow:0 0 16px rgba(56,189,248,.25);
+      color:#e0f2fe;
+      font-family:inherit;
+      font-weight:800;
+      text-align:center;
+      line-height:1.35;
+      backdrop-filter:blur(8px);
+      pointer-events:none;
+    }
+    body[data-theme="dark"] #mhaDarkClock{ display:block; }
+    #mhaDarkClock .clk-time{
+      font-size:1.08rem;
+      letter-spacing:1px;
+      color:#7dd3fc;
+      font-variant-numeric:tabular-nums;
+    }
+    #mhaDarkClock .clk-date{
+      font-size:.72rem;
+      color:#cbd5e1;
+      margin-top:1px;
+    }
+
+    /* ۲) لغت‌نامه اشعار */
+    .mha-gloss-hint{
+      font-size:.78rem;
+      font-weight:700;
+      color:var(--muted);
+      margin-bottom:10px;
+      text-align:center;
+      background:rgba(128,128,128,.12);
+      border:1px solid var(--border);
+      border-radius:10px;
+      padding:6px 10px;
+    }
+    .mha-gloss-word{
+      cursor:pointer;
+      border-bottom:2px dotted var(--accent);
+      padding:0 2px;
+      border-radius:4px;
+      transition:background .15s,color .15s;
+    }
+    .mha-gloss-word:hover,.mha-gloss-word:active{
+      background:var(--accent);
+      color:#fff;
+    }
+    #mhaGlossBox{
+      position:fixed;
+      left:50%;
+      bottom:16px;
+      transform:translateX(-50%) translateY(20px);
+      width:min(92vw,460px);
+      background:var(--card);
+      color:var(--text);
+      border:2px solid var(--accent);
+      border-radius:16px;
+      padding:12px 16px;
+      box-shadow:0 12px 30px rgba(0,0,0,.45);
+      z-index:950;
+      opacity:0;
+      pointer-events:none;
+      transition:opacity .2s,transform .2s;
+      direction:rtl;
+      text-align:right;
+    }
+    #mhaGlossBox.show{
+      opacity:1;
+      transform:translateX(-50%) translateY(0);
+      pointer-events:auto;
+    }
+    #mhaGlossBox .gb-head{
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      border-bottom:1px solid var(--border);
+      padding-bottom:6px;
+      margin-bottom:6px;
+    }
+    #mhaGlossBox .gb-word{
+      font-weight:900;
+      color:var(--accent);
+      font-size:1rem;
+    }
+    #mhaGlossBox .gb-close{
+      background:#d9534f;
+      color:#fff;
+      border:none;
+      border-radius:8px;
+      padding:3px 9px;
+      font-family:inherit;
+      font-size:.78rem;
+      font-weight:700;
+      cursor:pointer;
+    }
+    #mhaGlossBox .gb-def{
+      font-size:.9rem;
+      font-weight:700;
+      line-height:1.8;
+    }
+
+    /* ۳) جدول رکوردها */
+    .mha-lb-card{
+      display:flex;
+      flex-direction:column;
+      align-items:center;
+      justify-content:center;
+      background:linear-gradient(135deg,var(--card),rgba(250,204,21,.16));
+      color:var(--text);
+      border:2px solid var(--accent);
+      border-radius:16px;
+      padding:17px 10px;
+      cursor:pointer;
+      font-family:inherit;
+      transition:transform .12s;
+    }
+    .mha-lb-card:active{ transform:scale(.97); }
+    .mha-lb-grid{
+      display:grid;
+      grid-template-columns:1fr 1fr;
+      gap:8px;
+      margin-top:10px;
+      direction:rtl;
+    }
+    .mha-lb-item{
+      background:rgba(128,128,128,.12);
+      border:1px solid var(--border);
+      border-radius:12px;
+      padding:8px 6px;
+      text-align:center;
+      font-size:.82rem;
+      font-weight:800;
+    }
+    .mha-lb-item .lb-ico{ font-size:1.3rem; }
+    .mha-lb-item .lb-val{ color:var(--accent); font-size:1rem; margin-top:2px; }
+    .mha-lb-summary{
+      margin-top:12px;
+      padding:9px;
+      border-radius:12px;
+      background:rgba(250,204,21,.15);
+      border:1px solid var(--accent);
+      font-weight:900;
+      font-size:.9rem;
+      text-align:center;
+    }
+
+    /* ۴) بازی یلدا نینجا */
+    #mhaYaldaModal{
+      display:none;
+      position:fixed;
+      inset:0;
+      z-index:880;
+      background:#180308;
+      color:#fff;
+      flex-direction:column;
+    }
+    #mhaYaldaModal.show{ display:flex; }
+    .yn-top{
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      padding:8px 14px;
+      background:rgba(36,5,10,.95);
+      border-bottom:1px solid rgba(255,77,109,.45);
+      flex:0 0 auto;
+    }
+    .yn-title{ font-weight:900; color:#ff758f; font-size:1.02rem; }
+    .yn-stage{
+      position:relative;
+      flex:1 1 auto;
+      width:100%;
+      min-height:0;
+      overflow:hidden;
+      background:radial-gradient(circle at 50% 20%,#3d0a13,#140206);
+    }
+    #ynCanvas{ width:100%; height:100%; display:block; touch-action:none; }
+    .yn-hud{
+      position:absolute;
+      top:8px;
+      left:8px;
+      right:8px;
+      display:flex;
+      justify-content:space-between;
+      gap:6px;
+      pointer-events:none;
+      z-index:4;
+      font-weight:800;
+      font-size:.84rem;
+    }
+    .yn-pill{
+      background:rgba(20,3,8,.72);
+      border:1px solid rgba(255,117,143,.45);
+      padding:4px 10px;
+      border-radius:999px;
+      color:#ffe4e8;
+    }
+    .yn-over{
+      position:absolute;
+      inset:0;
+      background:rgba(20,3,8,.86);
+      display:none;
+      flex-direction:column;
+      align-items:center;
+      justify-content:center;
+      gap:9px;
+      padding:16px;
+      text-align:center;
+      z-index:5;
+    }
+    .yn-over.show{ display:flex; }
+    .yn-over h3{ color:#ff4d6d; font-size:1.3rem; font-weight:900; }
+    .yn-over p{ font-size:.86rem; color:#ffd6dd; font-weight:700; }
+  `;
+  document.head.appendChild(style);
+
+  /* ==================== ۱) ساعت دیجیتال زنده روی تم شب ==================== */
+  var clockEl = document.createElement('div');
+  clockEl.id = 'mhaDarkClock';
+  clockEl.innerHTML = '<div class="clk-time" id="mhaClkTime">۰۰:۰۰:۰۰</div><div class="clk-date" id="mhaClkDate"></div>';
+  document.body.appendChild(clockEl);
+
+  var monthsEN = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  function updateClock(){
+    var now = new Date();
+    var hh = pad2(now.getHours());
+    var mm = pad2(now.getMinutes());
+    var ss = pad2(now.getSeconds());
+    var tEl = document.getElementById('mhaClkTime');
+    var dEl = document.getElementById('mhaClkDate');
+    if(tEl) tEl.textContent = toFa(hh + ':' + mm + ':' + ss);
+    if(dEl) dEl.textContent = toFa(now.getDate()) + ' ' + monthsEN[now.getMonth()] + ' ' + toFa(now.getFullYear());
+  }
+  updateClock();
+  window.__mhaPackIntervals.push(setInterval(updateClock, 1000));
+
+  /* ==================== ۲) لغت‌نامه تعاملی اشعار ==================== */
+  var glossary = {
+    'دوش':'دیشب، شب گذشته',
+    'در':'درِ (درِ میخانه = درِ میکده)',
+    'آدم':'انسان، حضرت آدم',
+    'زدند':'کوبیدند، نواختند',
+    'ملائک':'فرشتگان', 'میخانه':'میکده، جای نوشیدن می (نماد رهایی)', 'بسرشتند':'سرشتند، آفریدند',
+    'پیمانه':'ظرف شراب، جام', 'حرم':'حریم مقدس', 'ستر':'پوشیدگی', 'عفاف':'پاکدامنی',
+    'ملکوت':'جهان فرشتگان و آسمان‌ها', 'راه‌نشین':'مسافر، رهگذر', 'مستانه':'از سر مستی',
+    'امانت':'بار امانت الهی (عشق/تکلیف)', 'قرعه':'بخت‌آزمایی، سهم', 'دیوانه':'عاشق شیدا',
+    'ایزد':'خداوند', 'صلح':'آشتی', 'صوفیان':'زاهدان ظاهرپرست', 'ساغر':'جام شراب',
+    'شکرانه':'سپاس‌گزاری', 'شعله':'زبانه آتش', 'خرمن':'توده غله، انباشته', 'پروانه':'نماد عاشق فداکار',
+    'نقاب':'پرده، روبند', 'زلف':'موی گیسو', 'شانه':'شانهٔ زدن مو',
+    'بلبل':'هزارآواز', 'سحر':'سپیده‌دم', 'خار':'تیغ گیاه', 'همنشین':'هم‌دم و همراه',
+    'پیوند':'ارتباط، خویشاوندی', 'خوار':'پست و بی‌ارزش', 'رسوا':'بدنام', 'حاجب':'دربان، نگهبان',
+    'قصر':'کاخ', 'خسی':'آدم پست و فرومایه', 'کوی':'محله، کوچه', 'غوغا':'هیاهو، شلوغی',
+    'وثاق':'خانه، جایگاه', 'مهد':'گهواره', 'مستای':'نستای، ستایش نکن', 'پژمرده':'افسرده، خشکیده',
+    'غش':'ناخالصی، فریب', 'خلل':'آسیب، نقصان', 'همتا':'مانند و نظیر', 'نسیان':'فراموشی',
+    'فلک':'چرخ روزگار، آسمان', 'ترازوی قضا':'میزان عدالت الهی', 'شکوه':'گلایه، اعتراض',
+    'خواجه':'سرور، خداوند', 'روا':'پسندیده، شایسته', 'تقدس':'پاکی و منزه بودن',
+    'گهر':'گوهر، جواهر', 'معدن':'سرچشمه، کان', 'شبه':'مانند', 'مینا':'چینی لعاب‌دار آبی',
+    'خلوت':'تنهایی', 'اغیار':'بیگانگان، نامحرمان', 'چون و چرا':'پرسش و چون‌وچرا',
+    'خارکش':'خار جمع‌کن', 'دلق':'لباس درویشان', 'درشت':'ستبر، خشن', 'پشته':'توده، بار',
+    'همی':'می‌ (پیشوند فعل)', 'فرازنده':'بالابرنده، آفریننده', 'نژند':'اندوهگین، غمگین',
+    'جیب':'گریبان، آغوش', 'دامن':'پیرامون', 'دولت':'بخت، سعادت', 'ثنایت':'ستایش تو',
+    'عطایت':'بخشش تو', 'سفتن':'ساییدن، ستودن', 'مغرور':'فریب‌خورده از خود', 'پندار':'خیال، گمان',
+    'خرف‌گشته':'فرتوت و ناتوان', 'خموش':'ساکت', 'خواری':'ذلت، پستی', 'عزت':'سرافرازی، آبرو',
+    'چاشت':'صبحانه، وعده صبح', 'حرص':'طمع، آزمندی', 'شتابنده':'شتابان و عجول',
+    'گدا':'فقیر', 'افتادگی':'تواضع، فروتنی', 'آزادگی':'وارستگی و بی‌نیازی',
+    'جان‌آفرین':'آفرینندهٔ جان', 'حکیم':'دانا', 'دستگیر':'یاور، پناه‌دهنده', 'کریم':'بخشندهٔ بزرگوار',
+    'خطابخش':'گناه‌بخش', 'پوزش‌پذیر':'عذرخواهی‌پذیر', 'بتافت':'برگشت، روی گرداند',
+    'گردن‌فراز':'متکبر، بلندمرتبه', 'درگاه':'بارگاه', 'نیاز':'نیاز و فروتنی',
+    'گردنکشان':'متکبران', 'فور':'شتاب و خشم', 'عذرآوران':'پوزش‌خواهان', 'جور':'ستم',
+    'ماجرا':'سرگذشت، حال', 'درنوشت':'یادداشت کرد، ثبت کرد', 'خویش':'خود، خویشاوند',
+    'چابک':'سریع و چالاک', 'شفیق':'مهربان', 'فرسنگ':'واحد مسافت', 'لشکرکُش':'لشکرکش، جنگجو',
+    'بری':'بی‌زار، جدا', 'عصیان':'گناه، نافرمانی', 'رزق':'روزی', 'کون':'جهان، هستی',
+    'بحر':'دریا', 'گنه':'گناه', 'حلم':'بردباری', 'ادیم':'پوست زمین، روی زمین',
+    'سفرهٔ عام':'خوان همگانی', 'خوان یغما':'سفرهٔ غارت و چپاول', 'جفاپیشه':'ستمگر',
+    'بشتافتی':'شتاب می‌کردی', 'قهر':'خشم', 'ذات':'گهر، هستی', 'تهمت':'اتهام، نسبت ناروا',
+    'غنی':'بی‌نیاز', 'ملک':'فرمانروایی، قلمرو', 'طاعت':'فرمان‌برداری', 'جن و انس':'پریان و آدمیان',
+    'پرستار':'فرمانبردار', 'بنی‌آدم':'فرزندان آدم', 'سیمرغ':'مرغ اسطوره‌ای', 'قاف':'کوه اسطوره‌ای سیمرغ',
+    'لطیف':'مهربان و نازک‌طبع', 'کبریا':'بزرگی و عظمت', 'منی':'منیت، خودبینی', 'قدیم':'ازلی',
+    'گلیم شقاوت':'فرش بدبختی', 'خلیل':'حضرت ابراهیم', 'نیل':'رود نیل', 'منشور':'فرمان پادشاهی',
+    'توقیع':'امضا و فرمان', 'تیغ حکم':'شمشیر فرمان', 'کروبیان':'فرشتگان مقرب',
+    'صُمّ و بکم':'کران و لالان', 'صلای کرم':'ندای بخشندگی', 'عزازیل':'شیطان',
+    'تضرع‌کنان':'زاری‌کنان', 'مجیب':'پاسخ‌دهنده', 'بصیر':'بینا', 'خبیر':'آگاه',
+    'شیب':'سرازیری، پایین', 'دیوان':'دفتر حساب', 'حسیب':'حساب‌رس', 'مستغنی':'بی‌نیاز',
+    'کلک':'قلم', 'قضا':'سرنوشت', 'رحم':'زهدان', 'نقش‌بند':'نقاش', 'مشرق':'خاور، جای طلوع',
+    'مغرب':'باختر، جای غروب', 'ستوه':'بیچاره و عاجز', 'میخ کوه':'میخ‌های پیکرهٔ کوه',
+    'نطفه':'آب منی، بذر آفرینش', 'صورتگری':'پیکرتراشی', 'لعل':'یاقوت سرخ', 'پیروزه':'سنگ آبی‌رنگ',
+    'صلب':'پشت، ستون فقرات', 'یم':'دریا', 'لؤلؤ':'مروارید', 'لالا':'درخشان و تابان',
+    'سروبالا':'قدبلند و زیبا', 'کتم':'پنهان و پوشیده', 'محشر':'روز رستاخیز',
+    'متفق':'هم‌داستان، هم‌عقیده', 'الهیت':'خدایی', 'کنه':'ژرفا و حقیقت چیزی',
+    'ماورای':'فراتر از', 'جلال':'شکوه', 'ورطه':'گرداب', 'دهشت':'ترس و هراس',
+    'بسیط':'پهناور', 'قیاس':'اندازه‌گیری و مقایسه', 'غور':'عمق', 'بلاغت':'فصاحت و شیوایی سخن',
+    'سحبان':'سخنور مشهور عرب', 'سبحان':'پاک و منزه', 'خاصان':'برگزیدگان',
+    'فرس':'اسب', 'لااحصی':'نمی‌توانم بشمارم', 'سالک':'پویندهٔ راه', 'محرم':'هم‌راز',
+    'بزم':'مجلس باده‌نوشی', 'قارون':'ثروتمند نمادین', 'طالب':'خواهان و جوینده',
+    'عهد الست':'پیمان روز ازل', 'سراپرده':'خیمه و بارگاه', 'تحیر':'سرگشتگی', 'راعی':'چوپان',
+    'داعی':'دعوت‌کننده', 'مصطفی':'پیامبر اکرم (ص)', 'صفا':'پاکی و روشنی'
+  };
+
+  function stripWord(w){
+    /* حذف اعراب و کسره اضافه + علائم */
+    return w
+      .replace(/[\u064B-\u0652\u0670]/g, '')
+      .replace(/^[«»\[\](){}،؛؟!.,:؛\-—]+|[«»\[\](){}،؛؟!.,:؛\-—]+$/g, '');
+  }
+
+  function renderGlossaryInPoem(){
+    var body = document.getElementById('poemBody');
+    var viewer = document.getElementById('poemViewer');
+    if(!body || !viewer || !viewer.classList.contains('show')) return;
+    if(body.dataset.mhaGlossDone === '1') return;
+    body.dataset.mhaGlossDone = '1';
+
+    var raw = body.textContent || '';
+    body.innerHTML = '';
+
+    var hint = document.createElement('div');
+    hint.className = 'mha-gloss-hint';
+    hint.textContent = '📖 روی کلمات خط‌چین‌دار بزنید تا معنی آن‌ها را ببینید';
+    body.appendChild(hint);
+
+    var lines = raw.split('\n');
+    lines.forEach(function(line, lineIdx){
+      var words = line.split(' ');
+      words.forEach(function(word, wIdx){
+        var clean = stripWord(word);
+        if(clean && glossary[clean]){
+          var idx = word.indexOf(clean);
+          if(idx === -1){
+            /* اگر به خاطر اعراب پیدا نشد، ساده جایگزین می‌شویم */
+            idx = 0;
+          }
+          var pre = word.slice(0, idx);
+          var post = word.slice(idx + clean.length);
+          if(pre) body.appendChild(document.createTextNode(pre));
+          var sp = document.createElement('span');
+          sp.className = 'mha-gloss-word';
+          sp.textContent = clean;
+          sp.dataset.word = clean;
+          sp.addEventListener('click', function(e){
+            e.stopPropagation();
+            showGloss(clean);
+          });
+          body.appendChild(sp);
+          if(post) body.appendChild(document.createTextNode(post));
+        } else {
+          body.appendChild(document.createTextNode(word));
+        }
+        if(wIdx < words.length - 1) body.appendChild(document.createTextNode(' '));
+      });
+      if(lineIdx < lines.length - 1) body.appendChild(document.createElement('br'));
+    });
+  }
+
+  var glossBox = document.createElement('div');
+  glossBox.id = 'mhaGlossBox';
+  glossBox.innerHTML = '<div class="gb-head"><span class="gb-word" id="mhaGlossWord"></span><button class="gb-close" id="mhaGlossClose">✖</button></div><div class="gb-def" id="mhaGlossDef"></div>';
+  document.body.appendChild(glossBox);
+
+  function showGloss(word){
+    var def = glossary[word];
+    if(!def) return;
+    document.getElementById('mhaGlossWord').textContent = '📖 ' + word;
+    document.getElementById('mhaGlossDef').textContent = def;
+    glossBox.classList.add('show');
+    playTone(620, 820, 0.07, 'sine', 0.15);
+  }
+  document.getElementById('mhaGlossClose').addEventListener('click', function(){
+    glossBox.classList.remove('show');
+  });
+
+  document.querySelectorAll('.poem-btn').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var body = document.getElementById('poemBody');
+      if(body) body.dataset.mhaGlossDone = '0';
+      glossBox.classList.remove('show');
+      setTimeout(renderGlossaryInPoem, 30);
+    });
+  });
+  var pv = document.getElementById('poemViewer');
+  if(pv){
+    new MutationObserver(function(){
+      if(pv.classList.contains('show')) setTimeout(renderGlossaryInPoem, 30);
+      else glossBox.classList.remove('show');
+    }).observe(pv, {attributes:true, attributeFilter:['class']});
+  }
+
+  /* ==================== ۳) جدول رکوردها و مدال‌ها ==================== */
+  function getLS(key){
+    try{ return Number(localStorage.getItem(key) || 0); }catch(e){ return 0; }
+  }
+  function setLS(key, val){
+    try{ localStorage.setItem(key, String(val)); }catch(e){}
+  }
+  function medalFor(val, t1, t2, t3){
+    if(val >= t3) return '🥇';
+    if(val >= t2) return '🥈';
+    if(val >= t1) return '🥉';
+    return '—';
+  }
+
+  /* ثبت مطمئن بردهای فوتبال حتی وقتی پنجره بازی دیرتر ساخته می‌شود */
+  function checkFootballWin(){
+    var fOver = document.getElementById('fOver');
+    var fOT = document.getElementById('fOT');
+    if(!fOver || !fOT) return;
+
+    var isShow = fOver.classList.contains('show');
+    var isWin = fOT.textContent.indexOf('پیروزی') !== -1;
+
+    if(isShow && isWin){
+      if(fOver.dataset.mhaCounted !== '1'){
+        fOver.dataset.mhaCounted = '1';
+        var cur = getLS('mha_football_wins');
+        setLS('mha_football_wins', cur + 1);
+      }
+    } else if(!isShow){
+      fOver.dataset.mhaCounted = '0';
+    }
+  }
+  window.__mhaPackIntervals.push(setInterval(checkFootballWin, 500));
+
+  var lbModal = document.createElement('div');
+  lbModal.id = 'mhaPackModal';
+  lbModal.style.cssText = 'display:none;position:fixed;inset:0;z-index:850;background:rgba(0,0,0,.72);align-items:center;justify-content:center;padding:16px';
+  lbModal.innerHTML =
+    '<div style="width:100%;max-width:440px;background:var(--card);color:var(--text);border:1px solid var(--border);border-radius:18px;padding:16px 16px 18px;box-shadow:0 12px 34px rgba(0,0,0,.55);direction:rtl">' +
+      '<div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--border);padding-bottom:8px;margin-bottom:10px">' +
+        '<b style="color:var(--accent);font-size:1.05rem">🏆 جدول رکوردها و مدال‌ها</b>' +
+        '<button id="mhaLbClose" style="background:#d9534f;color:#fff;border:none;border-radius:8px;padding:4px 10px;font-family:inherit;font-weight:700;cursor:pointer">✖</button>' +
+      '</div>' +
+      '<div class="mha-lb-grid" id="mhaLbGrid"></div>' +
+      '<div class="mha-lb-summary" id="mhaLbSummary"></div>' +
+    '</div>';
+  document.body.appendChild(lbModal);
+
+  document.getElementById('mhaLbClose').addEventListener('click', function(){ lbModal.style.display = 'none'; });
+  lbModal.addEventListener('click', function(e){ if(e.target === lbModal) lbModal.style.display = 'none'; });
+
+  function renderLeaderboard(){
+    checkFootballWin();
+
+    var flappy = getLS('mha_flappy_best');
+    var pq = getLS('mha_pq_best');
+    var hr = getLS('mha_heart_rain_best');
+    var verse = getLS('mha_verse_best');
+    var footWins = getLS('mha_football_wins');
+    var yn = getLS('mha_yalda_ninja_best');
+
+    var items = [
+      { ico:'🐦', name:'Flappy', val:flappy, medal:medalFor(flappy, 5, 10, 20) },
+      { ico:'🪶', name:'شاعر کیست؟', val:pq, medal:medalFor(pq, 5, 10, 15) },
+      { ico:'❤️', name:'بارون قلب', val:hr, medal:medalFor(hr, 10, 25, 50) },
+      { ico:'🧩', name:'بیت به‌هم‌ریخته', val:verse, medal:medalFor(verse, 20, 50, 100) },
+      { ico:'⚽', name:'برد فوتبال', val:footWins, medal:medalFor(footWins, 1, 3, 5) },
+      { ico:'🍉', name:'یلدا نینجا', val:yn, medal:medalFor(yn, 10, 25, 50) }
+    ];
+
+    var gridEl = document.getElementById('mhaLbGrid');
+    gridEl.innerHTML = '';
+    var totalScore = 0, totalMedals = 0;
+
+    items.forEach(function(it){
+      totalScore += it.val;
+      if(it.medal !== '—') totalMedals++;
+      var div = document.createElement('div');
+      div.className = 'mha-lb-item';
+      div.innerHTML = '<div class="lb-ico">' + it.ico + '</div><div>' + it.name + '</div><div class="lb-val">' + toFa(it.val) + ' ' + it.medal + '</div>';
+      gridEl.appendChild(div);
+    });
+
+    document.getElementById('mhaLbSummary').textContent =
+      '🎖 مجموع مدال‌ها: ' + toFa(totalMedals) + ' | ⭐ مجموع امتیازها: ' + toFa(totalScore);
+  }
+
+  function openLeaderboard(){
+    renderLeaderboard();
+    lbModal.style.display = 'flex';
+    playTone(700, 960, 0.12, 'triangle', 0.2);
+  }
+
+  /* ==================== ۴) بازی یلدا نینجا ==================== */
+  var yModal = document.createElement('div');
+  yModal.id = 'mhaYaldaModal';
+  yModal.innerHTML =
+    '<div class="yn-top">' +
+      '<strong class="yn-title">🍉 یلدا نینجا</strong>' +
+      '<button class="red-close" id="ynClose">✖ خروج</button>' +
+    '</div>' +
+    '<div class="yn-stage">' +
+      '<canvas id="ynCanvas"></canvas>' +
+      '<div class="yn-hud">' +
+        '<span class="yn-pill">امتیاز: <b id="ynScore">۰</b></span>' +
+        '<span class="yn-pill">جان: <b id="ynLives">❤️❤️❤️</b></span>' +
+        '<span class="yn-pill">رکورد: <b id="ynBest">۰</b></span>' +
+      '</div>' +
+      '<div class="yn-over" id="ynOver">' +
+        '<h3 id="ynOverTitle">یلدا تمام شد!</h3>' +
+        '<p id="ynOverTxt"></p>' +
+        '<button class="btn" id="ynAgain">🔄 بازی دوباره</button>' +
+      '</div>' +
+    '</div>';
+  document.body.appendChild(yModal);
+
+  var ynRunning = false, ynRaf = null, ynCleanup = null;
+
+  function closeYaldaNinja(){
+    ynRunning = false;
+    if(ynRaf) cancelAnimationFrame(ynRaf);
+    if(ynCleanup){ try{ ynCleanup(); }catch(e){} ynCleanup = null; }
+    yModal.classList.remove('show');
+    document.body.style.overflow = '';
+  }
+  document.getElementById('ynClose').addEventListener('click', closeYaldaNinja);
+
+  function playYaldaNinja(){
+    yModal.classList.add('show');
+    document.body.style.overflow = 'hidden';
+
+    var stage = yModal.querySelector('.yn-stage');
+    var canvas = document.getElementById('ynCanvas');
+    var ctx = canvas.getContext('2d');
+    var scoreEl = document.getElementById('ynScore');
+    var livesEl = document.getElementById('ynLives');
+    var bestEl = document.getElementById('ynBest');
+    var overEl = document.getElementById('ynOver');
+    var overTitle = document.getElementById('ynOverTitle');
+    var overTxt = document.getElementById('ynOverTxt');
+
+    var best = getLS('mha_yalda_ninja_best');
+    bestEl.textContent = toFa(best);
+
+    var W = 360, H = 560;
+    var score = 0, lives = 3, over = false;
+    var items = [], halves = [], splashes = [], trail = [];
+    var frames = 0, spawnTimer = 0;
+    var slicing = false;
+    var lastTs = 0;
+
+    function resize(){
+      var r = stage.getBoundingClientRect();
+      var dpr = Math.min(window.devicePixelRatio || 1, 2);
+      W = Math.max(260, Math.floor(r.width));
+      H = Math.max(320, Math.floor(r.height));
+      canvas.width = Math.floor(W * dpr);
+      canvas.height = Math.floor(H * dpr);
+      canvas.style.width = W + 'px';
+      canvas.style.height = H + 'px';
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    resize();
+    window.addEventListener('resize', resize);
+
+    function reset(){
+      score = 0; lives = 3; over = false;
+      items = []; halves = []; splashes = []; trail = [];
+      frames = 0; spawnTimer = 0;
+      scoreEl.textContent = '۰';
+      livesEl.textContent = '❤️❤️❤️';
+      overEl.classList.remove('show');
+      ynRunning = true;
+      lastTs = 0;
+      if(ynRaf) cancelAnimationFrame(ynRaf);
+      ynRaf = requestAnimationFrame(loop);
+    }
+
+    function spawn(){
+      var r = Math.random();
+      var type = r < 0.45 ? 'melon' : (r < 0.78 ? 'pomegranate' : (r < 0.88 ? 'nut' : (r < 0.94 ? 'cat' : 'ice')));
+      var fromLeft = Math.random() < 0.5;
+      var x = fromLeft ? -20 : W + 20;
+      var vx = fromLeft ? (2.2 + Math.random() * 2.2) : -(2.2 + Math.random() * 2.2);
+      var vy = -(7.6 + Math.random() * 2.8);
+      items.push({
+        x: x,
+        y: H * (0.65 + Math.random() * 0.22),
+        vx: vx,
+        vy: vy,
+        r: type === 'melon' ? 30 : (type === 'cat' ? 26 : 22),
+        rot: Math.random() * 6.28,
+        vr: (Math.random() - 0.5) * 0.12,
+        type: type,
+        sliced: false
+      });
+    }
+
+    function distToSegment(px, py, x1, y1, x2, y2){
+      var dx = x2 - x1, dy = y2 - y1;
+      var l2 = dx*dx + dy*dy;
+      if(l2 === 0) return Math.hypot(px - x1, py - y1);
+      var t = Math.max(0, Math.min(1, ((px - x1)*dx + (py - y1)*dy) / l2));
+      var projX = x1 + t*dx, projY = y1 + t*dy;
+      return Math.hypot(px - projX, py - projY);
+    }
+
+    function sliceItem(it, ang){
+      it.sliced = true;
+      if(it.type === 'cat' || it.type === 'ice'){
+        lives--;
+        playTone(170, 70, 0.22, 'sawtooth', 0.28);
+        for(var s=0;s<14;s++){
+          splashes.push({x:it.x,y:it.y,vx:(Math.random()-0.5)*5,vy:-Math.random()*4,a:1,s:3+Math.random()*3,c:it.type==='ice'?'#bae6fd':'#111827'});
+        }
+        updateLives();
+        if(lives <= 0){ lives = 0; finish(); }
+        return;
+      }
+      var pts = it.type === 'melon' ? 1 : (it.type === 'pomegranate' ? 2 : 3);
+      score += pts;
+      scoreEl.textContent = toFa(score);
+      playTone(it.type === 'melon' ? 640 : 820, 1050, 0.09, 'triangle', 0.2);
+      for(var h=0;h<2;h++){
+        halves.push({
+          x: it.x, y: it.y,
+          vx: it.vx * 0.55 + (h === 0 ? -1.8 : 1.8),
+          vy: it.vy * 0.35 - 1.2,
+          rot: it.rot + (h === 0 ? ang - 0.5 : ang + 0.5),
+          vr: (h === 0 ? -0.08 : 0.08),
+          r: it.r,
+          type: it.type,
+          side: h === 0 ? -1 : 1,
+          life: 75
+        });
+      }
+      for(var p=0;p<12;p++){
+        splashes.push({
+          x: it.x, y: it.y,
+          vx: (Math.random()-0.5)*5,
+          vy: -Math.random()*4.5,
+          a: 1, s: 2.5+Math.random()*3.5,
+          c: it.type === 'melon' ? '#ef4444' : (it.type === 'pomegranate' ? '#b91c1c' : '#d97706')
+        });
+      }
+    }
+
+    function updateLives(){
+      var st = '';
+      for(var i=0;i<Math.max(0,lives);i++) st += '❤️';
+      livesEl.textContent = st || '💔';
+    }
+
+    function finish(){
+      over = true;
+      var isRec = score > best;
+      if(isRec){
+        best = score;
+        bestEl.textContent = toFa(best);
+        setLS('mha_yalda_ninja_best', best);
+        playTone(680, 1020, 0.2, 'triangle', 0.24);
+      } else {
+        playTone(210, 80, 0.28, 'sawtooth', 0.24);
+      }
+      overTitle.textContent = isRec ? '🎉 رکورد جدید یلدا!' : '🍉 بازی تمام شد';
+      overTxt.textContent = 'امتیاز: ' + toFa(score) + ' | رکورد: ' + toFa(best);
+      setTimeout(function(){ if(over) overEl.classList.add('show'); }, 220);
+    }
+
+    function drawMelon(c, x, y, r, rot, half){
+      c.save(); c.translate(x, y); c.rotate(rot);
+      c.beginPath();
+      if(half){
+        c.arc(0, 0, r, half < 0 ? Math.PI/2 : -Math.PI/2, half < 0 ? Math.PI*1.5 : Math.PI/2);
+        c.closePath();
+      } else {
+        c.arc(0, 0, r, 0, Math.PI*2);
+      }
+      c.fillStyle = '#15803d'; c.fill();
+      c.strokeStyle = '#052e16'; c.lineWidth = 2; c.stroke();
+
+      c.beginPath();
+      if(half){
+        c.arc(0, 0, r*0.82, half < 0 ? Math.PI/2 : -Math.PI/2, half < 0 ? Math.PI*1.5 : Math.PI/2);
+        c.closePath();
+      } else {
+        c.arc(0, 0, r*0.82, 0, Math.PI*2);
+      }
+      c.fillStyle = '#f8fafc'; c.fill();
+
+      c.beginPath();
+      if(half){
+        c.arc(0, 0, r*0.7, half < 0 ? Math.PI/2 : -Math.PI/2, half < 0 ? Math.PI*1.5 : Math.PI/2);
+        c.closePath();
+      } else {
+        c.arc(0, 0, r*0.7, 0, Math.PI*2);
+      }
+      c.fillStyle = '#ef4444'; c.fill();
+
+      c.fillStyle = '#111827';
+      var seeds = [[-r*0.22, -r*0.1], [r*0.05, -r*0.25], [r*0.24, 0.02], [-r*0.05, r*0.18], [-r*0.28, r*0.22]];
+      seeds.forEach(function(sd){
+        c.beginPath(); c.ellipse(sd[0], sd[1], r*0.06, r*0.1, 0.4, 0, 6.283); c.fill();
+      });
+      c.restore();
+    }
+
+    function drawPomegranate(c, x, y, r, rot){
+      c.save(); c.translate(x, y); c.rotate(rot);
+      var g = c.createRadialGradient(-r*0.25, -r*0.25, 2, 0, 0, r*1.1);
+      g.addColorStop(0, '#ff5c77'); g.addColorStop(0.45, '#b91c1c'); g.addColorStop(1, '#450a0a');
+      c.fillStyle = g;
+      c.beginPath(); c.arc(0, 0, r, 0, 6.283); c.fill();
+      c.strokeStyle = '#3b0008'; c.lineWidth = 2; c.stroke();
+      c.fillStyle = '#7f1d1d';
+      c.beginPath();
+      c.moveTo(-r*0.25, -r*0.85); c.lineTo(-r*0.1, -r*1.15); c.lineTo(0, -r*0.92);
+      c.lineTo(r*0.12, -r*1.15); c.lineTo(r*0.25, -r*0.85); c.closePath(); c.fill();
+      c.fillStyle = 'rgba(255,255,255,.25)';
+      c.beginPath(); c.ellipse(-r*0.3, -r*0.2, r*0.16, r*0.28, -0.5, 0, 6.283); c.fill();
+      c.restore();
+    }
+
+    function drawHazard(c, x, y, r, rot, type, frames){
+      c.save(); c.translate(x, y); c.rotate(rot);
+      if(type === 'cat'){
+        var g = c.createRadialGradient(-r*0.2, -r*0.2, 2, 0, 0, r*1.2);
+        g.addColorStop(0, '#4b5563'); g.addColorStop(0.5, '#111827'); g.addColorStop(1, '#000');
+        c.fillStyle = g;
+        c.beginPath(); c.arc(0, 0, r, 0, 6.283); c.fill();
+        c.beginPath(); c.moveTo(-r*0.7, -r*0.5); c.lineTo(-r*0.45, -r*1.15); c.lineTo(-r*0.15, -r*0.75); c.closePath(); c.fill();
+        c.beginPath(); c.moveTo(r*0.7, -r*0.5); c.lineTo(r*0.45, -r*1.15); c.lineTo(r*0.15, -r*0.75); c.closePath(); c.fill();
+        c.fillStyle = '#facc15';
+        c.beginPath(); c.ellipse(-r*0.32, -r*0.1, r*0.16, r*0.1, 0.2, 0, 6.283); c.fill();
+        c.beginPath(); c.ellipse(r*0.32, -r*0.1, r*0.16, r*0.1, -0.2, 0, 6.283); c.fill();
+        c.fillStyle = '#000';
+        c.beginPath(); c.arc(-r*0.32, -r*0.1, r*0.06, 0, 6.283); c.fill();
+        c.beginPath(); c.arc(r*0.32, -r*0.1, r*0.06, 0, 6.283); c.fill();
+      } else {
+        var g2 = c.createRadialGradient(-r*0.2, -r*0.2, 2, 0, 0, r*1.1);
+        g2.addColorStop(0, '#e0f2fe'); g2.addColorStop(0.6, '#38bdf8'); g2.addColorStop(1, '#0369a1');
+        c.fillStyle = g2;
+        c.beginPath();
+        for(var i=0;i<6;i++){
+          var a = i * Math.PI / 3;
+          var px = Math.cos(a)*r, py = Math.sin(a)*r;
+          if(i===0) c.moveTo(px, py); else c.lineTo(px, py);
+          var a2 = a + Math.PI/6;
+          c.lineTo(Math.cos(a2)*r*0.55, Math.sin(a2)*r*0.55);
+        }
+        c.closePath(); c.fill();
+        c.strokeStyle = '#fff'; c.lineWidth = 1.6; c.stroke();
+      }
+      c.restore();
+    }
+
+    function drawBackground(){
+      var bg = ctx.createLinearGradient(0, 0, 0, H);
+      bg.addColorStop(0, '#1a0308');
+      bg.addColorStop(0.55, '#3b0712');
+      bg.addColorStop(1, '#63101f');
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, W, H);
+
+      ctx.fillStyle = '#ffeaad';
+      ctx.beginPath(); ctx.arc(W - 48, 54, 18, 0, 6.283); ctx.fill();
+      ctx.fillStyle = '#28050b';
+      ctx.beginPath(); ctx.arc(W - 56, 48, 16, 0, 6.283); ctx.fill();
+
+      for(var s=0;s<24;s++){
+        var sx = (s * 67) % W, sy = (s * 41 + frames * 0.12) % H;
+        ctx.fillStyle = 'rgba(255,230,240,' + (0.25 + 0.35 * Math.abs(Math.sin(frames*0.04 + s))) + ')';
+        ctx.beginPath(); ctx.arc(sx, sy, 1.4, 0, 6.283); ctx.fill();
+      }
+    }
+
+    function loop(ts){
+      if(!ynRunning) return;
+      ynRaf = requestAnimationFrame(loop);
+      if(!lastTs) lastTs = ts;
+      var dt = Math.min(2.2, (ts - lastTs) / 16.67);
+      lastTs = ts;
+      frames += dt;
+
+      if(!over){
+        spawnTimer -= dt;
+        if(spawnTimer <= 0){
+          spawn();
+          spawnTimer = Math.max(24, 48 - Math.min(20, score * 0.35));
+        }
+
+        for(var i=items.length-1;i>=0;i--){
+          var it = items[i];
+          it.x += it.vx * dt;
+          it.y += it.vy * dt;
+          it.vy += 0.18 * dt;
+          it.rot += it.vr * dt;
+          if(!it.sliced && trail.length >= 2){
+            var t1 = trail[trail.length-2], t2 = trail[trail.length-1];
+            var d = distToSegment(it.x, it.y, t1.x, t1.y, t2.x, t2.y);
+            if(d < it.r * 0.9){
+              sliceItem(it, Math.atan2(t2.y - t1.y, t2.x - t1.x));
+            }
+          }
+          if(it.y > H + 60 || it.x < -80 || it.x > W + 80){
+            items.splice(i, 1);
+          }
+        }
+      }
+
+      for(var h=halves.length-1;h>=0;h--){
+        var hf = halves[h];
+        hf.x += hf.vx * dt;
+        hf.y += hf.vy * dt;
+        hf.vy += 0.2 * dt;
+        hf.rot += hf.vr * dt;
+        hf.life -= dt;
+        if(hf.life <= 0 || hf.y > H + 80) halves.splice(h,1);
+      }
+
+      for(var p=splashes.length-1;p>=0;p--){
+        var sp = splashes[p];
+        sp.x += sp.vx * dt;
+        sp.y += sp.vy * dt;
+        sp.vy += 0.15 * dt;
+        sp.a -= 0.035 * dt;
+        if(sp.a <= 0) splashes.splice(p,1);
+      }
+
+      for(var t=trail.length-1;t>=0;t--){
+        trail[t].life -= 0.09 * dt;
+        if(trail[t].life <= 0) trail.splice(t,1);
+      }
+
+      drawBackground();
+
+      items.forEach(function(it){
+        if(it.sliced) return;
+        if(it.type === 'melon') drawMelon(ctx, it.x, it.y, it.r, it.rot, 0);
+        else if(it.type === 'pomegranate') drawPomegranate(ctx, it.x, it.y, it.r, it.rot);
+        else if(it.type === 'nut'){
+          ctx.save(); ctx.translate(it.x, it.y); ctx.rotate(it.rot);
+          ctx.font = '24px serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
+          ctx.fillText('🥜', 0, 0); ctx.restore();
+        } else {
+          drawHazard(ctx, it.x, it.y, it.r, it.rot, it.type, frames);
+        }
+      });
+
+      halves.forEach(function(hf){
+        if(hf.type === 'melon') drawMelon(ctx, hf.x, hf.y, hf.r, hf.rot, hf.side);
+        else if(hf.type === 'pomegranate') drawPomegranate(ctx, hf.x, hf.y, hf.r*0.85, hf.rot);
+        else {
+          ctx.save(); ctx.translate(hf.x, hf.y); ctx.rotate(hf.rot);
+          ctx.font = '20px serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
+          ctx.fillText('🥜', 0, 0); ctx.restore();
+        }
+      });
+
+      splashes.forEach(function(sp){
+        ctx.globalAlpha = Math.max(0, sp.a);
+        ctx.fillStyle = sp.c;
+        ctx.beginPath(); ctx.arc(sp.x, sp.y, sp.s, 0, 6.283); ctx.fill();
+      });
+      ctx.globalAlpha = 1;
+
+      if(trail.length > 1){
+        for(var k=1;k<trail.length;k++){
+          ctx.strokeStyle = 'rgba(255,255,255,' + (0.65 * trail[k].life) + ')';
+          ctx.lineWidth = 4;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(trail[k-1].x, trail[k-1].y);
+          ctx.lineTo(trail[k].x, trail[k].y);
+          ctx.stroke();
+        }
+      }
+    }
+
+    function addTrailPoint(e){
+      var r = canvas.getBoundingClientRect();
+      var x = (e.clientX - r.left) * (W / r.width);
+      var y = (e.clientY - r.top) * (H / r.height);
+      trail.push({x:x, y:y, life:1});
+      if(trail.length > 16) trail.shift();
+    }
+
+    canvas.addEventListener('pointerdown', function(e){
+      e.preventDefault();
+      slicing = true;
+      trail = [];
+      try{ canvas.setPointerCapture(e.pointerId); }catch(x){}
+      addTrailPoint(e);
+    }, {passive:false});
+
+    canvas.addEventListener('pointermove', function(e){
+      if(!slicing) return;
+      e.preventDefault();
+      addTrailPoint(e);
+    }, {passive:false});
+
+    function stopSlice(){ slicing = false; }
+    canvas.addEventListener('pointerup', stopSlice);
+    canvas.addEventListener('pointercancel', stopSlice);
+
+    document.getElementById('ynAgain').addEventListener('click', reset);
+
+    ynCleanup = function(){
+      window.removeEventListener('resize', resize);
+    };
+
+    reset();
+  }
+
+  /* ==================== افزودن کارت‌ها به بخش بازی‌ها ==================== */
+  var grid = document.getElementById('gamesGrid');
+  if(grid){
+    var lbWrap = document.createElement('div');
+    lbWrap.className = 'g-wrap';
+    lbWrap.setAttribute('data-mha-pack', 'leaderboard');
+
+    var lbCard = document.createElement('button');
+    lbCard.type = 'button';
+    lbCard.className = 'mha-lb-card';
+    lbCard.innerHTML = '<div class="g-thumb">🏆</div><div class="g-title">جدول رکوردها و مدال‌ها</div>';
+    lbCard.addEventListener('click', openLeaderboard);
+
+    lbWrap.appendChild(lbCard);
+    grid.insertBefore(lbWrap, grid.firstChild);
+
+    var ynWrap = document.createElement('div');
+    ynWrap.className = 'g-wrap';
+    ynWrap.setAttribute('data-mha-pack', 'yaldaNinja');
+
+    var ynCard = document.createElement('button');
+    ynCard.type = 'button';
+    ynCard.className = 'g-card';
+    ynCard.innerHTML = '<div class="g-thumb">🍉</div><div class="g-title">یلدا نینجا (ویژه یلدا)</div>';
+    ynCard.addEventListener('click', function(){
+      playYaldaNinja();
+    });
+
+    var ynHelp = document.createElement('button');
+    ynHelp.type = 'button';
+    ynHelp.className = 'help-btn';
+    ynHelp.textContent = '📖 راهنما';
+    ynHelp.addEventListener('click', function(){
+      var hm = document.getElementById('helpModal');
+      var ht = document.getElementById('helpTitle');
+      var hbdy = document.getElementById('helpBody');
+      if(hm && ht && hbdy){
+        ht.textContent = 'راهنمای یلدا نینجا';
+        hbdy.textContent = '🎯 هدف: بریدن هندوانه، انار و آجیل با کشیدن انگشت.\n\n🕹️ انگشت را روی صفحه بکش تا برش بزنی.\n• 🍉 هندوانه = +۱ | انار = +۲ | 🥜 آجیل = +۳\n• گربه سیاه و یخ‌ها را نبر (جان کم می‌شود).\n• با فعال بودن تم یلدا حال‌وهوای سایت هم یلدایی می‌شود.';
+        hm.classList.add('show');
+      }
+    });
+
+    ynWrap.appendChild(ynCard);
+    ynWrap.appendChild(ynHelp);
+    grid.appendChild(ynWrap);
+
+    function updateYaldaBadge(){
+      var isYalda = document.body.getAttribute('data-theme') === 'yalda';
+      ynCard.style.borderColor = isYalda ? '#ff4d6d' : '';
+      ynCard.style.boxShadow = isYalda ? '0 0 14px rgba(255,77,109,.55)' : '';
+    }
+    updateYaldaBadge();
+    new MutationObserver(updateYaldaBadge).observe(document.body, {attributes:true, attributeFilter:['data-theme']});
+  }
+
+  var pClose = document.getElementById('poemClose');
+  if(pClose) pClose.addEventListener('click', function(){ glossBox.classList.remove('show'); });
+})();
+                               </script></body>
 </html>
