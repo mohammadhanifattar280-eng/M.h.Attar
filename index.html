@@ -2812,5 +2812,81 @@ if(document.body.getAttribute('data-theme')==='dark') buildNight();
   `;
   document.head.appendChild(style);
 })();
+                       </script><script>
+(function(){
+  /* پاک کردن استایل‌های تکراری قبلی در صورت پیست چندباره */
+  var old1 = document.getElementById('mhaGamesToggleStyle');
+  if(old1) old1.remove();
+  var old2 = document.getElementById('mhaGamesScrollStyle');
+  if(old2) old2.remove();
+
+  var style = document.createElement('style');
+  style.id = 'mhaGamesToggleStyle';
+  style.textContent = `
+    #games .mha-games-header{
+      display:flex !important;
+      align-items:center;
+      justify-content:space-between;
+      cursor:pointer;
+      user-select:none;
+      padding:13px 16px;
+      border-radius:14px;
+      background:var(--card);
+      border:1px solid var(--border);
+      border-right:5px solid var(--accent);
+      font-size:1.22rem;
+      font-weight:800;
+      margin-bottom:14px;
+    }
+    #games .mha-games-arrow{
+      color:var(--accent);
+      font-size:1.1rem;
+      transition:transform .25s;
+    }
+    #games.open .mha-games-arrow{
+      transform:rotate(180deg);
+    }
+    #games:not(.open) .games-grid{
+      display:none !important;
+    }
+    #games.open .games-grid{
+      display:grid !important;
+      max-height:430px;
+      overflow-y:auto;
+      overflow-x:hidden;
+      align-content:start;
+      padding:8px 8px 12px;
+      border-radius:16px;
+      background:rgba(128,128,128,.06);
+      border:1px solid var(--border);
+      -webkit-overflow-scrolling:touch;
+      scrollbar-width:thin;
+      scrollbar-color:var(--accent) transparent;
+    }
+    #games.open .games-grid::-webkit-scrollbar{ width:7px; }
+    #games.open .games-grid::-webkit-scrollbar-track{ background:transparent; }
+    #games.open .games-grid::-webkit-scrollbar-thumb{
+      background:var(--accent);
+      border-radius:999px;
+    }
+    @media (max-width:600px){
+      #games.open .games-grid{ max-height:60vh; }
+    }
+  `;
+  document.head.appendChild(style);
+
+  var gamesSec = document.getElementById('games');
+  if(!gamesSec) return;
+
+  var h2 = gamesSec.querySelector('h2');
+  if(h2 && !h2.classList.contains('mha-games-header')){
+    h2.classList.add('mha-games-header');
+    h2.id = 'gamesToggle';
+    h2.innerHTML = '<span>بازی‌ها</span><span class="mha-games-arrow">▼</span>';
+    h2.addEventListener('click', function(){
+      gamesSec.classList.toggle('open');
+    });
+  }
+})();
                        </script></body>
 </html>
