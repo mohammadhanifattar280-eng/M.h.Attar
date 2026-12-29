@@ -2778,5 +2778,39 @@ if(document.body.getAttribute('data-theme')==='dark') buildNight();
 
   setMode('jalali');
 })();
+                       </script><script>
+(function(){
+  /* حذف استایل تکراری در صورت پیست چندباره */
+  var old = document.getElementById('mhaGamesScrollStyle');
+  if(old) old.remove();
+
+  var style = document.createElement('style');
+  style.id = 'mhaGamesScrollStyle';
+  style.textContent = `
+    #gamesGrid{
+      max-height: 430px;
+      overflow-y: auto;
+      overflow-x: hidden;
+      align-content: start;
+      padding: 8px 8px 12px;
+      border-radius: 16px;
+      background: rgba(128,128,128,.06);
+      border: 1px solid var(--border);
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: thin;
+      scrollbar-color: var(--accent) transparent;
+    }
+    #gamesGrid::-webkit-scrollbar{ width: 7px; }
+    #gamesGrid::-webkit-scrollbar-track{ background: transparent; }
+    #gamesGrid::-webkit-scrollbar-thumb{
+      background: var(--accent);
+      border-radius: 999px;
+    }
+    @media (max-width: 600px){
+      #gamesGrid{ max-height: 60vh; }
+    }
+  `;
+  document.head.appendChild(style);
+})();
                        </script></body>
 </html>
