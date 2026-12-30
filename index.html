@@ -4962,5 +4962,678 @@ setTimeout(patchChat, 800);
 setInterval(patchChat, 1500);
 
 })();
-      </script></body>
+      </script><script>
+(function(){
+'use strict';
+
+if(window.__MHA_FINAL_CHAT__) return;
+window.__MHA_FINAL_CHAT__ = true;
+
+/* ========== helpers ========== */
+var MHA = window.MHA || {};
+var toFa = MHA.toFa || function(n){ var fa=['۰','۱','۲','۳','۴','۵','۶','۷','۸','۹']; return String(n).replace(/\d/g,function(d){return fa[+d];}); };
+var getLS = MHA.getLS || function(k){ try{return Number(localStorage.getItem(k)||0);}catch(e){return 0;} };
+var setLS = MHA.setLS || function(k,v){ try{localStorage.setItem(k,String(v));}catch(e){} };
+var openGame = MHA.openGame || function(){};
+var sTone = MHA.playTone || function(){};
+
+function pick(a){ return a[Math.floor(Math.random()*a.length)]; }
+
+function norm(s){
+  return String(s||'')
+    .replace(/[\u064B-\u0652\u0670\u0640\u200c\u200e\u200f]/g,'')
+    .replace(/ي/g,'ی').replace(/ك/g,'ک')
+    .replace(/[أإآ]/g,'ا').replace(/ة|ۀ/g,'ه')
+    .replace(/[«»"'`.,،؛؟!?:;()\[\]{}\-_/\\]/g,' ')
+    .replace(/\s+/g,' ').trim().toLowerCase();
+}
+
+/* ========== cleanup old chat cards ========== */
+function cleanOldChats(){
+  var wraps = document.querySelectorAll('.g-wrap');
+  for(var i=0;i<wraps.length;i++){
+    var w = wraps[i];
+    var t = w.querySelector('.g-title');
+    if(t && t.textContent && t.textContent.indexOf('چت با هوش مصنوعی') !== -1){
+      w.remove();
+    }
+  }
+}
+
+/* ========== CSS ========== */
+if(!document.getElementById('mhaFCSS')){
+  var s = document.createElement('style');
+  s.id = 'mhaFCSS';
+  s.textContent = `
+#mhaFChat{display:flex;flex-direction:column;height:min(68vh,560px);background:var(--card);border:1px solid var(--border);border-radius:16px;overflow:hidden}
+#mhaFChat .fc-head{display:flex;align-items:center;gap:8px;padding:8px 12px;background:linear-gradient(135deg,var(--accent),#f59e0b);color:#fff;font-weight:800;font-size:.84rem;flex:0 0 auto}
+#mhaFChat .fc-dot{width:9px;height:9px;border-radius:50%;background:#4ade80;box-shadow:0 0 8px #4ade80;animation:fcPulse 1.6s infinite}
+@keyframes fcPulse{0%,100%{opacity:1}50%{opacity:.35}}
+#mhaFChat .fc-msgs{flex:1 1 auto;overflow-y:auto;padding:12px 10px;display:flex;flex-direction:column;gap:9px;background:linear-gradient(180deg,rgba(128,128,128,.06),transparent);-webkit-overflow-scrolling:touch}
+#mhaFChat .fc-msg{max-width:84%;padding:9px 13px;border-radius:16px;font-size:.9rem;line-height:1.85;font-weight:600;white-space:pre-line;word-break:break-word;animation:fcIn .22s ease-out;box-shadow:0 2px 8px rgba(0,0,0,.12)}
+@keyframes fcIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+#mhaFChat .fc-msg.bot{align-self:flex-start;background:var(--card);border:1px solid var(--border);border-bottom-right-radius:5px;color:var(--text)}
+#mhaFChat .fc-msg.user{align-self:flex-end;background:linear-gradient(135deg,var(--accent),#f59e0b);color:#fff;border-bottom-left-radius:5px}
+#mhaFChat .fc-typing{align-self:flex-start;display:flex;gap:4px;padding:11px 14px;border-radius:16px;background:var(--card);border:1px solid var(--border)}
+#mhaFChat .fc-typing i{width:7px;height:7px;border-radius:50%;background:var(--muted);animation:fcTyp 1.1s infinite}
+#mhaFChat .fc-typing i:nth-child(2){animation-delay:.18s}
+#mhaFChat .fc-typing i:nth-child(3){animation-delay:.36s}
+@keyframes fcTyp{0%,60%,100%{transform:translateY(0);opacity:.4}30%{transform:translateY(-5px);opacity:1}}
+#mhaFChat .fc-chips{display:flex;gap:6px;padding:8px 10px 4px;overflow-x:auto;flex:0 0 auto;scrollbar-width:none}
+#mhaFChat .fc-chips::-webkit-scrollbar{display:none}
+#mhaFChat .fc-chip{flex:0 0 auto;background:rgba(128,128,128,.14);border:1px solid var(--border);color:var(--text);font-family:inherit;font-size:.78rem;font-weight:800;padding:6px 12px;border-radius:999px;cursor:pointer;white-space:nowrap;transition:transform .12s,background .15s,color .15s}
+#mhaFChat .fc-chip:active{transform:scale(.95)}
+#mhaFChat .fc-chip:hover{background:var(--accent);color:#fff;border-color:var(--accent)}
+#mhaFChat .fc-input{display:flex;gap:6px;padding:9px 10px;border-top:1px solid var(--border);background:var(--nav);flex:0 0 auto}
+#mhaFChat .fc-input input{flex:1;min-width:0;background:var(--card);border:1px solid var(--border);border-radius:12px;padding:10px 12px;font-family:inherit;font-size:.9rem;color:var(--text);outline:none;font-weight:600}
+#mhaFChat .fc-input input:focus{border-color:var(--accent);box-shadow:0 0 0 2px rgba(230,126,34,.2)}
+#mhaFChat .fc-input button{background:var(--accent);color:#fff;border:none;border-radius:12px;width:46px;font-size:1.05rem;cursor:pointer;font-family:inherit;flex:0 0 auto;transition:transform .12s}
+#mhaFChat .fc-input button:active{transform:scale(.94)}
+`;
+  document.head.appendChild(s);
+}
+
+/* ========== Riddles (~70) ========== */
+var RIDDLES = [
+  {q:'آن چیست که خانه‌اش را روی پشتش حمل می‌کند؟', a:'لاک‌پشت', accept:['لاکپشت','لاک پشت'], cat:'حیوانات'},
+  {q:'کدام پرنده است که پرواز نمی‌کند و در قطب زندگی می‌کند؟', a:'پنگوئن', accept:['پنگوین'], cat:'حیوانات'},
+  {q:'کدام حیوان است که شبیه اسب است و سیاه و سفید است؟', a:'گورخر', accept:['گور خر'], cat:'حیوانات'},
+  {q:'کدام حیوان است که خانه‌اش را از تار می‌سازد؟', a:'عنکبوت', cat:'حیوانات'},
+  {q:'کدام حیوان است که عسل می‌سازد؟', a:'زنبور', accept:['زنبور عسل'], cat:'حیوانات'},
+  {q:'کدام پرنده است که شب‌ها بیدار است؟', a:'جغد', accept:['بوم'], cat:'حیوانات'},
+  {q:'کدام حیوان است که گردن بلند دارد؟', a:'زرافه', cat:'حیوانات'},
+  {q:'کدام حیوان است که با خرطومش آب می‌خورد؟', a:'فیل', accept:['پیل'], cat:'حیوانات'},
+  {q:'کدام حیوان است که صاحب شیر است؟', a:'گاو', cat:'حیوانات'},
+  {q:'کدام پرنده است که پیام می‌رساند؟', a:'کبوتر', cat:'حیوانات'},
+  {q:'آن چیست که سر دارد و پا ندارد؟', a:'سوزن', cat:'اشیا'},
+  {q:'آن چیست که دست دارد ولی انگشت ندارد؟', a:'ساعت', cat:'اشیا'},
+  {q:'آن چیست که پا دارد ولی راه نمی‌رود؟', a:'صندلی', cat:'اشیا'},
+  {q:'آن چیست که زبان دارد ولی حرف نمی‌زند؟', a:'کفش', cat:'اشیا'},
+  {q:'آن چیست که برای باز کردن در از آن استفاده می‌کنیم؟', a:'کلید', cat:'اشیا'},
+  {q:'آن چیست که از هر چه بیشتر بشکنی، بزرگ‌تر می‌شود؟', a:'سوراخ', accept:['چاله'], cat:'اشیا'},
+  {q:'آن چیست که سرما و گرما را نشان می‌دهد؟', a:'دماسنج', cat:'اشیا'},
+  {q:'آن چیست که با آن می‌بینیم؟', a:'عینک', cat:'اشیا'},
+  {q:'آن چیست که از آن برای نوشتن استفاده می‌کنیم؟', a:'قلم', accept:['مداد','خودکار'], cat:'اشیا'},
+  {q:'آن چیست که در دست داریم و ساعت را نشان می‌دهد؟', a:'ساعت مچی', accept:['ساعت'], cat:'اشیا'},
+  {q:'آن چیست که بی‌دهان سخن می‌گوید؟', a:'باد', cat:'طبیعت'},
+  {q:'آن چیست که اگر روشن شود همه جا را روشن می‌کند؟', a:'خورشید', accept:['آفتاب'], cat:'طبیعت'},
+  {q:'آن چیست که از آسمان می‌بارد و همه جا را سفید می‌کند؟', a:'برف', cat:'طبیعت'},
+  {q:'آن چیست که از آسمان می‌بارد و همه جا را خیس می‌کند؟', a:'باران', cat:'طبیعت'},
+  {q:'آن چیست که شب‌ها می‌درخشد و در آسمان است؟', a:'ستاره', cat:'طبیعت'},
+  {q:'آن چیست که شب‌ها در آسمان است و شکلش تغییر می‌کند؟', a:'ماه', cat:'طبیعت'},
+  {q:'آن چیست که اگر به آن نگاه کنی رنگ‌های زیبا دارد؟', a:'رنگین‌کمان', accept:['رنگین کمان','قوس و قزح'], cat:'طبیعت'},
+  {q:'کدام فصل است که گل‌ها می‌شکفند؟', a:'بهار', cat:'طبیعت'},
+  {q:'کدام فصل است که برگ‌ها زرد می‌شوند و می‌ریزند؟', a:'پاییز', cat:'طبیعت'},
+  {q:'کدام فصل است که برف می‌بارد؟', a:'زمستان', cat:'طبیعت'},
+  {q:'آن چیست که دو تا هستند و یکدیگر را نمی‌بینند؟', a:'چشم', accept:['چشم‌ها','چشمها'], cat:'بدن'},
+  {q:'آن چیست که ۳۲ عدد است؟', a:'دندان', accept:['دندان‌ها','دندانها'], cat:'بدن'},
+  {q:'آن چیست که بدون آن نمی‌توانیم حرف بزنیم؟', a:'زبان', cat:'بدن'},
+  {q:'آن چیست که با آن می‌شنویم؟', a:'گوش', cat:'بدن'},
+  {q:'آن چیست که با آن راه می‌رویم؟', a:'پا', accept:['پاها'], cat:'بدن'},
+  {q:'آن چیست که وقتی سرش را می‌بری، گریه می‌کند؟', a:'پیاز', cat:'خوراکی'},
+  {q:'آن چیست که مغز دارد؟', a:'گردو', cat:'خوراکی'},
+  {q:'آن چیست که صبحانه می‌خوریم و از مرغ می‌آید؟', a:'تخم‌مرغ', accept:['تخم مرغ','تخممرغ'], cat:'خوراکی'},
+  {q:'آن چیست که سبز است و در تابستان خنک است؟', a:'هندوانه', cat:'خوراکی'},
+  {q:'آن چیست که از درخت می‌آید و قرمز است؟', a:'سیب', cat:'خوراکی'},
+  {q:'کدام مکان است که بچه‌ها برای یادگیری می‌روند؟', a:'مدرسه', cat:'مکان'},
+  {q:'کدام مکان است که بیماران را مداوا می‌کنند؟', a:'بیمارستان', cat:'مکان'},
+  {q:'کدام مکان است که کتاب نگه می‌دارند؟', a:'کتابخانه', cat:'مکان'},
+  {q:'کدام مکان است که نماز می‌خوانند؟', a:'مسجد', cat:'مکان'},
+  {q:'کدام مکان است که پول نگه می‌دارند؟', a:'بانک', cat:'مکان'},
+  {q:'اگر ۳ گربه در ۳ دقیقه ۳ موش بگیرند، ۱۰۰ گربه در ۱۰۰ دقیقه چند موش؟', a:'۱۰۰', accept:['100','صد'], cat:'منطقی'},
+  {q:'نصف نصف ۱۰ چند است؟', a:'۲٫۵', accept:['2.5','دو و نیم','۲.۵'], cat:'منطقی'},
+  {q:'۱۰ + ۱۰ ÷ ۲ چند است؟', a:'۱۵', accept:['15','پانزده'], cat:'منطقی'},
+  {q:'کدام عدد است که اگر به هر عددی اضافه شود، همان عدد می‌شود؟', a:'صفر', accept:['۰','0','هیچ'], cat:'منطقی'},
+  {q:'کدام عدد است که اگر به هر عددی ضرب شود، همان عدد می‌شود؟', a:'یک', accept:['۱','1'], cat:'منطقی'},
+  {q:'نیم کیلو پنبه سنگین‌تر است یا نیم کیلو آهن؟', a:'هر دو برابر', accept:['برابر','یکسان','هیچکدام','هیچ کدام'], cat:'منطقی'},
+  {q:'اگر ۵ پرنده روی شاخه بنشینند و یکی را بزنی، چند تا می‌مانند؟', a:'هیچی', accept:['صفر','۰','0','همه پرواز می‌کنند'], cat:'منطقی'},
+  {q:'یک مادر و دو دختر سه نفرند، چطور ممکن است؟', a:'مادربزرگ، مادر و دختر', accept:['مادربزرگ','سه نسل','مادر و دختر'], cat:'منطقی'},
+  {q:'هفته چند روز است؟', a:'۷', accept:['7','هفت'], cat:'منطقی'},
+  {q:'سال چند ماه دارد؟', a:'۱۲', accept:['12','دوازده'], cat:'منطقی'},
+  {q:'چند حرف در الفبای فارسی است؟', a:'۳۲', accept:['32','سی و دو'], cat:'کلمات'},
+  {q:'کلمه‌ای که از هر دو طرف یکسان خوانده می‌شود؟', a:'شش', cat:'کلمات'},
+  {q:'آن چیست که نوشته می‌شود ولی خوانده نمی‌شود؟', a:'نقطه', cat:'کلمات'},
+  {q:'کدام کلمه با «آ» شروع و با «ن» تمام می‌شود؟', a:'آسان', cat:'کلمات'},
+  {q:'کدام کلمه با «ک» شروع می‌شود و در آشپزخانه است؟', a:'کتری', cat:'کلمات'},
+  {q:'چه کسی در مدرسه درس می‌دهد؟', a:'معلم', accept:['دبیر','آموزگار'], cat:'شغل'},
+  {q:'چه کسی بیماران را درمان می‌کند؟', a:'پزشک', accept:['دکتر'], cat:'شغل'},
+  {q:'چه کسی نان می‌پزد؟', a:'نانوا', cat:'شغل'},
+  {q:'چه کسی خانه می‌سازد؟', a:'معمار', accept:['بنا','مهندس'], cat:'شغل'},
+  {q:'چه کسی آتش را خاموش می‌کند؟', a:'آتش‌نشان', accept:['آتش نشان','آتشنشان'], cat:'شغل'},
+  {q:'کدام روز هفته تعطیل است؟', a:'جمعه', cat:'زمان'},
+  {q:'یک شبانه‌روز چند ساعت است؟', a:'۲۴', accept:['24','بیست و چهار'], cat:'زمان'},
+  {q:'یک ساعت چند دقیقه است؟', a:'۶۰', accept:['60','شصت'], cat:'زمان'},
+  {q:'کدام ماه فصل بهار است؟', a:'فروردین', accept:['اردیبهشت','خرداد'], cat:'زمان'},
+  {q:'کدام ماه فصل تابستان است؟', a:'تیر', accept:['مرداد','شهریور'], cat:'زمان'}
+];
+
+var recentRiddles = [];
+function pickRiddle(){
+  for(var attempt=0; attempt<15; attempt++){
+    var r = pick(RIDDLES);
+    if(recentRiddles.indexOf(r) === -1){
+      recentRiddles.push(r);
+      if(recentRiddles.length > 20) recentRiddles.shift();
+      return r;
+    }
+  }
+  return pick(RIDDLES);
+}
+
+var riddleState = { active: null, streak: 0 };
+
+/* ========== Data ========== */
+var VERSES = [
+  {p:'حافظ', t:'دوش دیدم که ملائک درِ میخانه زدند\nگِلِ آدم بسرشتند و به پیمانه زدند'},
+  {p:'حافظ', t:'آسمان بارِ امانت نتوانست کشید\nقرعهٔ کار به نامِ منِ دیوانه زدند'},
+  {p:'حافظ', t:'شُکرِ ایزد که میانِ من و او صلح افتاد\nصوفیان، رقص‌کنان، ساغرِ شکرانه زدند'},
+  {p:'حافظ', t:'کس چو حافظ نگشاد از رخِ اندیشه نقاب\nتا سرِ زلفِ سخن را، به قلم شانه زدند'},
+  {p:'سعدی', t:'به نام خداوند جان‌آفرین\nحکیم سخن در زبان‌آفرین'},
+  {p:'سعدی', t:'ادیم زمین سفرهٔ عام اوست\nبر این خوان یغما چه دشمن چه دوست'},
+  {p:'جامی', t:'خارکش پیری با دلق درشت\nپشتهٔ خار همی‌برد به پشت'},
+  {p:'جامی', t:'داد با این همه افتادگی‌ام\nعز آزادی و آزادگی‌ام'},
+  {p:'پروین اعتصامی', t:'بلبلی گفت سحر با گل سرخ\nکاین‌همه خار به گرد تو چراست؟'},
+  {p:'پروین اعتصامی', t:'هر گلی علت و عیبی دارد\nگل بی‌علت و بی‌عیب، خداست'}
+];
+
+var JOKES = [
+  'به دکتر گفتم: «هر وقت قهوه می‌خورم چشمم می‌پره.»\nگفت: «قهوه نخور.»\nگفتم: «چشم!» ☕️😂',
+  'معلم پرسید: «اگر ده تا پرنده روی سیم باشن و یکی رو بزنی، چند تا می‌مونه؟»\nگفت: «هیچی، همه پرواز می‌کنن.»\nمعلم گفت: «نه، یکی می‌مونه. ولی خب، طرز فکرت رو دوست داشتم!» 🐦',
+  'به کامپیوتر گفتم: «چرا انقدر کندی؟»\nگفت: «چون هر روز آپدیت می‌شم و هر آپدیت کندترم می‌کنه.» 💻🐢',
+  'پرسیدم: «چرا ماهی‌ها سردشون نمی‌شه؟»\nگفت: «چون همیشه توی آب‌ان.»\nگفتم: «پس چرا توی آب پخته نمی‌شن؟» 🐟'
+];
+
+var QUOTES = [
+  '«توانا بود هر که دانا بود / ز دانش دل پیر برنا بود»\n— فردوسی',
+  '«بنی‌آدم اعضای یکدیگرند / که در آفرینش ز یک گوهرند»\n— سعدی',
+  '«درخت تو گر بار دانش بگیرد / به زیر آوری چرخ نیلوفری را»\n— ناصرخسرو',
+  '«برو کار می‌کن مگو چیست کار / که سرمایهٔ جاودانی است کار»\n— ملک‌الشعرای بهار',
+  '«امیدوار باش؛ روزهای خوب در راه‌اند.» 🌱'
+];
+
+/* ========== Math ========== */
+function tryMath(raw){
+  var t = String(raw)
+    .replace(/[۰-۹]/g, function(ch){ return String('۰۱۲۳۴۵۶۷۸۹'.indexOf(ch)); })
+    .replace(/[٠-٩]/g, function(ch){ return String('٠١٢٣٤٥٦٧٨٩'.indexOf(ch)); })
+    .replace(/[×✕✖xX]/g,'*')
+    .replace(/[÷]/g,'/')
+    .replace(/[−–—]/g,'-')
+    .replace(/[٫]/g,'.')
+    .replace(/\s+/g,'');
+  if(!t) return null;
+  if(!/^[0-9+\-*/^().]+$/.test(t)) return null;
+  if(!/[+\-*/^]/.test(t)) return null;
+  if(/[+\-*/^.]$/.test(t)) return null;
+  try{
+    var expr = t.replace(/\^/g,'**');
+    var v = Function('"use strict";return ('+expr+')')();
+    if(typeof v!=='number' || !isFinite(v)) return null;
+    v = Math.round(v*1e6)/1e6;
+    return '🧮 نتیجه: ' + toFa(v);
+  }catch(e){ return null; }
+}
+
+/* ========== Emoji detection ========== */
+var EMOJI_GROUPS = [
+  {chars:['😀','😃','😄','😁','😆','😅','🤣','😂'], replies:['😄😄😄','خنده‌دار بود! 😂','😆 خوشم اومد!','😂 آفرین به این شوخ‌طبعی']},
+  {chars:['🙂','🙃','☺️','😊'], replies:['😊','چه خوب! 🌸','😊 خوشحالم','لبخندت قشنگه 😊']},
+  {chars:['😗','😘','😚','😙','🥰','😍','🤩','❤️','❤','🧡','💛','💚','💙','💜','🖤','🤍','💕','💖','💗','💓','💞','💘','💝'], replies:['❤️❤️❤️','آخه چقدر قشنگ! 🥰','😍','دلم رو بردی 💖','چه احساس قشنگی 💕']},
+  {chars:['😇'], replies:['😇 چقدر معصوم!','😇','فرشته‌ای! 🌷']},
+  {chars:['😉'], replies:['😉','شیطون! 😄','چه نگاه شیطونی 😏']},
+  {chars:['🫠'], replies:['🫠 اب شدیم از خجالت','🫠','چه حسی!']},
+  {chars:['🥲','😢','😭','😔','😞','🥺','😟','😕'], replies:['🥺 ناراحت نشو 🌷','غمگین نباش 🌱','اگه کمکی لازمه بگو 💙','🥺']},
+  {chars:['😋','😛','😜','🤪','😝','🤑','🤤'], replies:['😋 نوش جان! 🍉','😋 چه خوشمزه!','😜 شیطون!','نوش جانت 🍇']},
+  {chars:['🤗'], replies:['🤗','بغل! 🥰','🤗 چه خوب']},
+  {chars:['😑','😐','😒','🙄','😏','🫤','🫥'], replies:['😐 چه خبر؟','😑 حوصله‌ات سر رفته؟','😏 شیطون!','🙄 چه نگاهی!']},
+  {chars:['🤨','🧐','🤔','🤫','🫣','🫢','🤭','😶','😶‍🌫️'], replies:['🤔 در چه فکری؟','🤫 راز داری؟','🤭😄','چه نگاه عمیقی!']},
+  {chars:['😬','😮‍💨','🤥','🫨','😤','😠','😡','🤬','😰','😥','😓'], replies:['😮‍💨 آرام باش 🌷','چی شده؟ 🥺','😬','آروم باش، همه‌چی درست می‌شه 🌱']},
+  {chars:['👋','🤚','✋','🖐️'], replies:['👋 سلام!','خوش اومدی 🌸','سلام و درود 👋']},
+  {chars:['👍','👌','💪','🙌','👏','🤝'], replies:['👍','چه عالی! 💪','آفرین 👏','🤝']},
+  {chars:['🙏','🤲','🛐'], replies:['🙏','خدا خیرت بده 🌷','خواهش می‌کنم 🙏']},
+  {chars:['🌹','🌷','🌸','💐','🌺','🌼','🌻'], replies:['🌹🌹🌹','چه گل قشنگی! 🌸','مرسی 🌷']},
+  {chars:['🍉','🍎','🍇','🍓','🍒','🍑','🍊','🍋','🍌','🥝','🍍','🥭'], replies:['🍉 نوش جان!','چه میوه خوشمزه‌ای! 🍇','🍓','نوش جانت 🍎']},
+  {chars:['🔥','⚡','✨','💫','🌟','⭐'], replies:['⚡ چه انرژی!','✨','🔥','🌟']},
+  {chars:['🎉','🎊','🥳','🎂','🎁','🎈'], replies:['🎉 مبارک!','🥳 چه خبر خوبی!','🎊','🎁']},
+  {chars:['🤙','👊','✌️','🤞'], replies:['✌️','👊','🤞']}
+];
+
+function checkEmoji(raw){
+  var s = String(raw);
+  for(var i=0;i<EMOJI_GROUPS.length;i++){
+    var g = EMOJI_GROUPS[i];
+    for(var k=0;k<g.chars.length;k++){
+      if(s.indexOf(g.chars[k]) !== -1) return pick(g.replies);
+    }
+  }
+  return null;
+}
+
+/* ========== Rules ========== */
+var RULES = [
+  {keys:['سلام','درود','سلام علیکم','صبح بخیر','شب بخیر','ظهر بخیر','وقت بخیر','عصر بخیر','هلو','hello'],
+   fn:function(){ return pick(['سلام! 🌸 خوش اومدی.\nچه کاری برات انجام بدم؟','سلام و درود 👋\nمن دستیار کوچک این سایتم. بپرس تا جواب بدم!','سلام! 😊\nمی‌تونی ازم شعر، فال، جوک یا ساعت بپرسی.']); }},
+
+  {keys:['خوبی','چطوری','حالت','احوال','چطور هستی','چه خبر','در چه حال','سلامتی'],
+   fn:function(){ return pick(['مرسی که پرسیدی! 😊 من همیشه‌حالم.\nتو چطوری؟','خوبم، ممنون! 🌼\nتو خوبی؟','سلامتم! 💚 امیدوارم تو هم خوب باشی.']); }},
+
+  {keys:['اوقات','اوقاتت','اوقاتتون','حال و احوال','روزت چطور'],
+   fn:function(){ return pick(['اوقاتم به خوبی و خوشی می‌گذرد! 🕊️\nامیدوارم اوقات تو هم پر از آرامش باشه.','روزهای من پر از کد و پیام‌های توئه 😄\nاوقات تو چطوره؟']); }},
+
+  {keys:['موفق باشی','موفق باشید','موفقیت','پیروز باشی','سربلند باشی'],
+   fn:function(){ return pick(['مرسی! 🌟 تو هم موفق باشی 💫','ممنون! 🌷 ان‌شاءالله موفق باشی','پیروز و سربلند باشی 🌟']); }},
+
+  {keys:['به سلامت','بدرود','خدانگهدار','خداحافظ','خدافظ','فعلا','بای','میرم'],
+   fn:function(){ return pick(['بدرود! 👋 به سلامت 🌷','خدانگهدار! هر وقت برگشتی همین‌جام 🌟','فعلاً! مراقب خودت باش 💙']); }},
+
+  {keys:['بلد باشه','بلد باشيد','بلد شد','یاد گرفتم','فهمیدم','باشه می‌فهمم'],
+   fn:function(){ return pick(['آفرین! 👏 خوب یاد گرفتی','عالیه! 🌟','چه خوب که متوجه شدی 😊']); }},
+
+  {keys:['عالی','عالیه','چه عالی','محشر','فوق العاده','بی نظیر','بهترین'],
+   fn:function(){ return pick(['مرسی! 😊 خوشحالم که پسندیدی 🌟','عالی! 💫','چه خوب! 🌸']); }},
+
+  {keys:['خوبم','خوبم مرسی','خوبم ممنون','خوبم عزیز','خوبم داداش','خوبم گلم'],
+   fn:function(){ return pick(['خوشحالم! 🌼 چه خبر؟','خوبی که خوبم 😊','آفرین! 💚']); }},
+
+  {keys:['بد نیستم','خوب نیستم','بد هستم','ناراحتم','غمگینم','دلگیرم','خسته ام','خستم','خسته‌ام'],
+   fn:function(){ return pick(['ناراحت نشو 🥺 امیدوارم حالت بهتر بشه 🌷','اگه کمکی لازمه بگو 💙','روزهای خوب میان 🌱']); }},
+
+  {keys:['مرسی','ممنونم','ممنون','سپاس','سپاسگزارم','ممنون ازت','مرسی ازت','تشکر','سپاس فراوان','ممنون از کمکت'],
+   fn:function(){ return pick(['خواهش می‌کنم! 🌷','قابلی نداشت 😊','خوشحالم که کمک کردم 💙','نوش جان! همیشه در خدمتم.']); }},
+
+  {keys:['اسمت','نامت','کی هستی','تو کی','چی هستی','معرفی کن','ربات هستی','هوش مصنوعی هستی','دستیار کی'],
+   fn:function(){ return 'من «دستیار سایت» هستم 🤖\nیک هوش مصنوعی کوچک که توی همین صفحه زندگی می‌کنم.\nمی‌تونم شعر، فال، جوک، چیستان، ساعت، تاریخ و حساب ساده بگم.'; }},
+
+  {keys:['راهنما','راهنمایی','چه کاری','چیکار','قابلیت','چه بلدی','چی بلدی','چی میتونی','چی کار می'],
+   fn:function(){ return '📖 کارهایی که بلدم:\n\n📜 شعر بگو\n🍀 فال حافظ\n😄 جوک\n🧩 چیستان (بگو «چیستان»)\n🕐 ساعت\n📅 تاریخ شمسی\n🧮 حساب ساده (مثلاً ۲+۳)\n🎲 تاس، سکه، عدد تصادفی\n🎮 معرفی بازی‌ها\n💬 سوالات آزاد رو هم از هوش مصنوعی می‌پرسم!\n\nهر کدوم رو خواستی بگو!'; }},
+
+  {keys:['ساعت چند','ساعت چنده','چه ساعتی','الان ساعت','ساعت'],
+   fn:function(){ var d=new Date(); return '🕐 الان ساعت '+toFa((d.getHours()<10?'0':'')+d.getHours())+':'+toFa((d.getMinutes()<10?'0':'')+d.getMinutes())+' است.'; }},
+
+  {keys:['امروز چند','تاریخ','چند شنبه','چه روزی','چه روزیه','ماه چند','سال چند'],
+   fn:function(){
+     try{ return '📅 امروز: '+new Intl.DateTimeFormat('fa-IR',{calendar:'persian',weekday:'long',year:'numeric',month:'long',day:'numeric'}).format(new Date()); }
+     catch(e){ return '📅 تاریخ شمسی در این مرورگر پشتیبانی نمی‌شود.'; }
+   }},
+
+  {keys:['شعر','بیت','غزل','مصراع','ابیات','شعری'],
+   fn:function(raw){
+     var poetMap={'حافظ':'حافظ','سعدی':'سعدی','جامی':'جامی','پروین':'پروین اعتصامی','اعتصامی':'پروین اعتصامی'};
+     for(var nm in poetMap){
+       if(String(raw).indexOf(nm)!==-1){
+         var filtered=VERSES.filter(function(v){return v.p===poetMap[nm];});
+         if(filtered.length){ var v1=pick(filtered); return '📜\n«'+v1.t+'»\n— '+v1.p; }
+       }
+     }
+     var v=pick(VERSES); return '📜\n«'+v.t+'»\n— '+v.p;
+   }},
+
+  {keys:['فال','اقبال'],
+   fn:function(){ var v=pick(VERSES); return '🍀 فال تو این شد:\n\n«'+v.t+'»\n— '+v.p+'\n\nان‌شاءالله که نیک باشد 🌟'; }},
+
+  {keys:['جوک','لطیفه','بخند','خنده','شوخی','سرگرم'],
+   fn:function(){ return '😄 '+pick(JOKES); }},
+
+  {keys:['جمله','پند','انگیزه','حکمت','نصیحت','مقول'],
+   fn:function(){ return '✨ '+pick(QUOTES); }},
+
+  {keys:['بازی','بازی‌ها','بازیها','چه بازی','بازی چی','حوصله'],
+   fn:function(){ return '🎮 بازی‌های سایت:\n\n❌⭕ دوز\n🧠 حافظه\n⚽ فوتبال\n🐦 Flappy\n🪶 شاعر کیست؟\n❤️ بارون قلب\n🧩 بیت به‌هم‌ریخته\n🍉 یلدا نینجا\n🏆 جدول رکوردها\n\nکدوم رو دوست داری؟'; }},
+
+  {keys:['تاس'],
+   fn:function(){ return '🎲 تاس: '+toFa(1+Math.floor(Math.random()*6)); }},
+
+  {keys:['سکه','شیر یا خط','شیروخط','خط یا شیر'],
+   fn:function(){ return Math.random()<0.5?'🪙 شیر 🦁':'🪙 خط ✏️'; }},
+
+  {keys:['عدد تصادفی','رندوم','تصادفی','random','شماره شانس','یه عدد'],
+   fn:function(){ return '🎯 عدد تصادفی: '+toFa(1+Math.floor(Math.random()*100)); }},
+
+  {keys:['یلدا','چله','شب یلدا'],
+   fn:function(){ return '🍉 شب یلدا مبارک!\nروی نقطهٔ قرمزِ بالای صفحه بزن تا تم یلدا فعال بشه.'; }},
+
+  {keys:['دوستت دارم','دوسم داری','عاشق','دلبر'],
+   fn:function(){ return '😊 من هم به‌اندازهٔ همهٔ کدهام دوستت دارم!\n(البته به شکل دیجیتال 💙)'; }},
+
+  {keys:['کارنامه','امتیاز من','چند تا درست','آماری'],
+   fn:function(){
+     var best=getLS('mha_riddle_best'), total=getLS('mha_riddle_total_correct'), wrong=getLS('mha_riddle_total_wrong');
+     var all=total+wrong, pct=all>0?Math.round(total/all*100):0;
+     return '📋 کارنامهٔ چیستان‌ها:\n✅ درست: '+toFa(total)+'\n❌ غلط: '+toFa(wrong)+'\n🔥 بهترین زنجیره: '+toFa(best)+'\n📊 درصد: '+toFa(pct)+'٪';
+   }}
+];
+
+function checkRules(normText, raw){
+  for(var i=0;i<RULES.length;i++){
+    var r=RULES[i];
+    for(var k=0;k<r.keys.length;k++){
+      if(normText.indexOf(r.keys[k])!==-1){
+        return r.fn(raw);
+      }
+    }
+  }
+  return null;
+}
+
+/* ========== Riddle match ========== */
+function matchAnswer(riddle, userAnswer){
+  var ua = norm(userAnswer);
+  if(!ua) return false;
+  var all = [riddle.a].concat(riddle.accept||[]);
+  for(var i=0;i<all.length;i++){
+    var ch = norm(all[i]);
+    if(ch && ua.indexOf(ch) !== -1) return true;
+  }
+  return false;
+}
+
+function updateRiddleStats(correct){
+  if(correct){
+    riddleState.streak++;
+    var best = getLS('mha_riddle_best');
+    if(riddleState.streak > best) setLS('mha_riddle_best', riddleState.streak);
+    var total = getLS('mha_riddle_total_correct');
+    setLS('mha_riddle_total_correct', total + 1);
+  } else {
+    riddleState.streak = 0;
+    var wrong = getLS('mha_riddle_total_wrong');
+    setLS('mha_riddle_total_wrong', wrong + 1);
+  }
+}
+
+/* ========== AI ========== */
+function callAI(userMessage){
+  return new Promise(function(resolve){
+    var sysPrompt = 'تو یک دستیار فارسی‌زبان مهربان هستی. پاسخ‌ها را کوتاه، مفید و به زبان فارسی بده. حداکثر ۳ جمله.';
+    var fullPrompt = sysPrompt + '\n\nپیام کاربر: ' + userMessage;
+    var url = 'https://text.pollinations.ai/' + encodeURIComponent(fullPrompt);
+    var done = false;
+    var timeout = setTimeout(function(){ if(!done){ done=true; resolve(null); } }, 15000);
+    fetch(url).then(function(res){
+      if(!res.ok){ clearTimeout(timeout); done=true; resolve(null); return; }
+      return res.text();
+    }).then(function(text){
+      clearTimeout(timeout);
+      if(done) return;
+      done = true;
+      text = (text||'').trim();
+      if(!text || text.length > 3000 || !/[\u0600-\u06FF]/.test(text)) resolve(null);
+      else resolve(text);
+    }).catch(function(){
+      clearTimeout(timeout);
+      if(!done){ done=true; resolve(null); }
+    });
+  });
+}
+
+/* ========== Chat UI ========== */
+var CHIPS = ['سلام 👋','چیستان 🧩','شعر بگو 📜','فال 🍀','جوک 😄','ساعت ⏰','راهنما ❓','ممنون 🌷'];
+
+function addChatCard(){
+  if(document.querySelector('[data-mha-chat-card]')) return;
+  var grid = document.getElementById('gamesGrid');
+  if(!grid) return;
+
+  var wrap = document.createElement('div');
+  wrap.className = 'g-wrap';
+  wrap.setAttribute('data-mha-chat-card','1');
+
+  var card = document.createElement('button');
+  card.type = 'button';
+  card.className = 'g-card';
+  card.innerHTML = '<div class="g-thumb">💬</div><div class="g-title">چت با هوش مصنوعی</div>';
+  card.addEventListener('click', openChat);
+  wrap.appendChild(card);
+
+  var hb = document.createElement('button');
+  hb.type = 'button';
+  hb.className = 'help-btn';
+  hb.textContent = '📖 راهنما';
+  hb.addEventListener('click', function(){
+    if(MHA.openHelp){
+      MHA.openHelp('راهنمای چت با هوش مصنوعی',
+        '🎯 یک دستیار هوشمند!\n\n🕹️ پیام بنویس یا از دکمه‌های آماده استفاده کن.\n• شعر، فال، جوک، چیستان، ساعت، تاریخ، حساب ساده و...\n• سؤالات آزاد رو از هوش مصنوعی (Pollinations) می‌پرسم.\n• چیستان‌ها با ۱ فرصت — اگه درست جواب بدی، در جدول رکوردها ثبت می‌شه!');
+    }
+  });
+  wrap.appendChild(hb);
+
+  grid.appendChild(wrap);
+}
+
+function openChat(){
+  openGame('💬 چت با دستیار هوشمند', function(box){
+    box.innerHTML =
+      '<div id="mhaFChat">' +
+        '<div class="fc-head"><span class="fc-dot"></span> دستیار سایت • آنلاین</div>' +
+        '<div class="fc-msgs" id="mhaFMsgs"></div>' +
+        '<div class="fc-chips" id="mhaFChips"></div>' +
+        '<div class="fc-input">' +
+          '<input id="mhaFInput" type="text" placeholder="پیامت رو بنویس..." autocomplete="off" maxlength="300">' +
+          '<button id="mhaFSend" aria-label="ارسال">➤</button>' +
+        '</div>' +
+      '</div>';
+
+    var msgsEl = document.getElementById('mhaFMsgs');
+    var inputEl = document.getElementById('mhaFInput');
+    var chipsEl = document.getElementById('mhaFChips');
+    var sendBtn = document.getElementById('mhaFSend');
+    var pending = false;
+
+    function addMsg(text, who){
+      var d = document.createElement('div');
+      d.className = 'fc-msg ' + who;
+      d.textContent = text;
+      msgsEl.appendChild(d);
+      msgsEl.scrollTop = msgsEl.scrollHeight;
+      return d;
+    }
+
+    function showTyping(){
+      var d = document.createElement('div');
+      d.className = 'fc-typing';
+      d.innerHTML = '<i></i><i></i><i></i>';
+      msgsEl.appendChild(d);
+      msgsEl.scrollTop = msgsEl.scrollHeight;
+      return d;
+    }
+
+    function removeEl(el){
+      if(el && el.parentNode) el.parentNode.removeChild(el);
+    }
+
+    function renderChips(){
+      chipsEl.innerHTML = '';
+      CHIPS.forEach(function(c){
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'fc-chip';
+        b.textContent = c;
+        b.addEventListener('click', function(){ send(c); });
+        chipsEl.appendChild(b);
+      });
+    }
+
+    function processMessage(text) {
+      var normText = norm(text);
+
+      /* Cancel riddle */
+      if(riddleState.active && /^(بس|بسه|کافی|تمام|تموم|لغو|نمی‌خوام|بی‌خیال|انصراف|بعدی|رد)$/.test(normText)) {
+        var r = riddleState.active;
+        riddleState.active = null;
+        riddleState.streak = 0;
+        return 'باشه، لغو شد. جواب درست این بود: ' + r.a;
+      }
+
+      /* New riddle command while pending */
+      if(riddleState.active && /چیستان|معما|حدس بزن/.test(normText) && normText.length < 25) {
+        var nr = pickRiddle();
+        riddleState.active = nr;
+        riddleState.streak = 0;
+        return '🧩 چیستان جدید:\n' + nr.q + '\n\nجوابش رو حدس بزن!';
+      }
+
+      /* Riddle active: treat as answer */
+      if(riddleState.active) {
+        var cur = riddleState.active;
+        if(matchAnswer(cur, text)) {
+          updateRiddleStats(true);
+          var success = pick(['✅ آفرین! درست گفتی 🌟','🎉 درست گفتی! آفرین به تو','✨ کاملاً درست بود!']);
+          var next = pickRiddle();
+          riddleState.active = next;
+          return success + '\n\n🧩 چیستان بعدی:\n' + next.q;
+        } else {
+          updateRiddleStats(false);
+          var correctAns = cur.a;
+          var wrong = pick(['❌ نزدیک بود ولی نه! جواب درست: ','❌ اشتباه بود! جواب درست: ','❌ نه، جواب درست این بود: ']);
+          var next2 = pickRiddle();
+          riddleState.active = next2;
+          return wrong + correctAns + '\n\n🧩 چیستان بعدی:\n' + next2.q;
+        }
+      }
+
+      /* Math */
+      var mathRes = tryMath(text);
+      if(mathRes) return mathRes;
+
+      /* Local rules */
+      var ruleRes = checkRules(normText, text);
+      if(ruleRes) return ruleRes;
+
+      /* Riddle request */
+      if(/چیستان|معما/.test(normText)) {
+        var r = pickRiddle();
+        riddleState.active = r;
+        riddleState.streak = 0;
+        return '🧩 چیستان:\n' + r.q + '\n\nجوابش رو حدس بزن!';
+      }
+
+      /* Emoji */
+      var emojiRes = checkEmoji(text);
+      if(emojiRes) return emojiRes;
+
+      /* AI fallback */
+      return null;
+    }
+
+    function send(text){
+      var t = (text || '').trim();
+      if(!t || pending) return;
+      pending = true;
+      addMsg(t, 'user');
+      inputEl.value = '';
+      try{ sTone(620, 880, .05, 'sine', .12); }catch(e){}
+      
+      var typ = showTyping();
+      var localReply = processMessage(t);
+      
+      if(localReply) {
+        var delay = Math.min(600, 200 + localReply.length * 3);
+        setTimeout(function(){
+          removeEl(typ);
+          addMsg(localReply, 'bot');
+          try{ sTone(760, 520, .06, 'sine', .1); }catch(e){}
+          msgsEl.scrollTop = msgsEl.scrollHeight;
+          pending = false;
+        }, delay);
+      } else {
+        callAI(t).then(function(aiText){
+          removeEl(typ);
+          if(aiText) {
+            addMsg(aiText, 'bot');
+          } else {
+            addMsg('فعلاً نتونستم جواب بدم 😅\nمی‌تونی بگی «راهنما» یا سؤال رو جور دیگه‌ای بپرسی.', 'bot');
+          }
+          try{ sTone(760, 520, .06, 'sine', .1); }catch(e){}
+          msgsEl.scrollTop = msgsEl.scrollHeight;
+          pending = false;
+        });
+      }
+    }
+
+    sendBtn.addEventListener('click', function(){ send(inputEl.value); });
+    inputEl.addEventListener('keydown', function(e){
+      if(e.key === 'Enter'){ e.preventDefault(); send(inputEl.value); }
+    });
+
+    renderChips();
+
+    setTimeout(function(){
+      var typ = showTyping();
+      setTimeout(function(){
+        removeEl(typ);
+        addMsg('سلام! 👋 من دستیار کوچک این سایتم.\nمی‌تونم شعر بگم، فال بگیرم، جوک تعریف کنم، چیستان بپرسم، ساعت و تاریخ رو بگم و حساب ساده انجام بدم.\nسؤالای دیگه‌ات رو هم از هوش مصنوعی می‌پرسم!\n\nچی دوست داری؟', 'bot');
+      }, 600);
+    }, 300);
+
+    return function(){};
+  });
+}
+
+/* ========== Leaderboard ========== */
+function addRiddleToLeaderboard(){
+  var grid = document.getElementById('mhaLbGrid');
+  if(!grid) return;
+  if(grid.querySelector('[data-riddle-item]')) return;
+  
+  var best = getLS('mha_riddle_best');
+  var medal = best >= 20 ? '🥇' : (best >= 10 ? '🥈' : (best >= 5 ? '🥉' : '—'));
+  
+  var div = document.createElement('div');
+  div.className = 'mha-lb-item';
+  div.setAttribute('data-riddle-item','1');
+  div.innerHTML = '<div class="lb-ico">🧩</div><div>چیستان‌ها</div><div class="lb-val">' + toFa(best) + ' ' + medal + '</div>';
+  grid.appendChild(div);
+  
+  var data = [
+    ['mha_flappy_best', 5],
+    ['mha_pq_best', 5],
+    ['mha_heart_rain_best', 10],
+    ['mha_verse_best', 20],
+    ['mha_football_wins', 1],
+    ['mha_yalda_ninja_best', 10],
+    ['mha_riddle_best', 5]
+  ];
+  var totalScore = 0, totalMedals = 0;
+  data.forEach(function(d){
+    var v = getLS(d[0]);
+    totalScore += v;
+    if(v >= d[1]) totalMedals++;
+  });
+  var sum = document.getElementById('mhaLbSummary');
+  if(sum) sum.textContent = '🎖 مجموع مدال‌ها: ' + toFa(totalMedals) + ' | ⭐ مجموع امتیازها: ' + toFa(totalScore);
+}
+
+/* ========== Setup ========== */
+var setupDone = false;
+function setup(){
+  if(setupDone) return;
+  setupDone = true;
+  cleanOldChats();
+  addChatCard();
+  
+  var grid = document.getElementById('mhaLbGrid');
+  if(grid){
+    new MutationObserver(function(){
+      setTimeout(addRiddleToLeaderboard, 50);
+    }).observe(grid, {childList: true});
+  }
+  
+  setInterval(function(){
+    var modal = document.getElementById('mhaPackModal');
+    if(!modal) return;
+    if(modal.style.display !== 'flex') return;
+    addRiddleToLeaderboard();
+  }, 500);
+}
+
+if(document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', setup);
+} else {
+  setup();
+}
+setTimeout(cleanOldChats, 1200);
+setTimeout(cleanOldChats, 3000);
+
+})();
+     </script></body>
 </html>
