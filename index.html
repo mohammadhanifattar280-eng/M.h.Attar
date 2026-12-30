@@ -4584,5 +4584,172 @@ if(document.readyState === 'loading'){
 }
 
 })();
+      </script><script>
+(function(){
+'use strict';
+
+/* ===== فقط یک بار اجرا شود ===== */
+if(window.__MHA_PATCH_LOADED__) return;
+window.__MHA_PATCH_LOADED__ = true;
+
+/* ===== پاک کردن کارت‌های تکراری چت ===== */
+function dedupeChatCards(){
+  var titles = document.querySelectorAll('.g-title');
+  var seen = false;
+  titles.forEach(function(t){
+    if(t.textContent && t.textContent.indexOf('چت با هوش مصنوعی') !== -1){
+      if(seen){
+        var wrap = t.closest('.g-wrap');
+        if(wrap) wrap.remove();
+      }
+      seen = true;
+    }
+  });
+}
+setTimeout(dedupeChatCards, 300);
+setTimeout(dedupeChatCards, 1200);
+
+/* ===== اضافه کردن جواب‌های جدید به دستیار ===== */
+setTimeout(function(){
+  if(!window.MHA || !window.MHA.__chatAPI){
+    /* اگه API موجود نیست، از طریق پیام‌رسانی داخلی امتحان می‌کنیم */
+  }
+}, 500);
+
+/* ===== پچ روی botReply با رهگیری پیام‌های چت ===== */
+function patchChat(){
+  var inputEl = document.getElementById('mhaChatInput');
+  if(!inputEl) return;
+
+  /* فقط یک بار */
+  if(inputEl.dataset.mhaPatched === '1') return;
+  inputEl.dataset.mhaPatched = '1';
+
+  /* لیست جواب‌های جدید */
+  var EXTRA_RULES = [
+    {keys:['عالی','عالیه','چه عالی','محشر','فوق العاده','بی نظیر','بهترین'],
+      replies:['مرسی! 😊 خوشحالم که پسندیدی 🌟','عالی! 💫','چه خوب! 🌸']},
+
+    {keys:['خوبم','خوبم مرسی','خوبم ممنون','خوبم عزیز','خوبم داداش','خوبم گلم'],
+      replies:['خوشحالم! 🌼 چه خبر؟','خوبی که خوبم 😊','آفرین! 💚']},
+
+    {keys:['مرسی','ممنونم','ممنون','سپاس','سپاسگزارم','ممنون ازت','مرسی ازت'],
+      replies:['خواهش می‌کنم! 🌷','قابلی نداشت 😊','خوشحالم که کمک کردم 💙']},
+
+    {keys:['بد نیستم','خوب نیستم','بد هستم','ناراحتم','غمگینم','دلگیرم','خسته ام','خستم'],
+      replies:['ناراحت نشو 🥺 امیدوارم حالت بهتر بشه 🌷','اگه کمکی لازمه بگو 💙','غم دنیا رو نخور، روزهای خوب میان 🌱']}
+  ];
+
+  /* تشخیص ایموجی */
+  function emojiReaction(s){
+    var has = function(ch){ return s.indexOf(ch) !== -1; };
+    if(has('❤️')||has('💙')||has('💚')||has('💛')||has('💜')||has('🧡')||has('😍')||has('🥰')||has('😘'))
+      return '❤️❤️❤️';
+    if(has('😂')||has('🤣')||has('😆')||has('😄')||has('😁'))
+      return '😂😂😂';
+    if(has('😢')||has('😭')||has('😔')||has('😞')||has('🥺'))
+      return '🥺 ناراحت نشو 🌷';
+    if(has('😊')||has('🙂')||has('☺️')||has('😌'))
+      return '😊 چه خوب! 🌸';
+    if(has('🙏')||has('🤲'))
+      return '🙏';
+    if(has('👋')||has('🤚')||has('✋'))
+      return '👋 سلام!';
+    if(has('👍')||has('👌')||has('💪'))
+      return '👍 آفرین!';
+    if(has('🌹')||has('🌷')||has('🌸')||has('💐'))
+      return '🌹🌹🌹';
+    if(has('🍉')||has('🍎')||has('🍇')||has('🍓')||has('🍒')||has('🍑'))
+      return '🍉 نوش جان!';
+    if(has('🔥')||has('⚡')||has('✨')||has('💫'))
+      return '⚡';
+    if(has('🎉')||has('🎊')||has('🥳'))
+      return '🎉 مبارک!';
+    return null;
+  }
+
+  function findExtraReply(s){
+    var clean = s.replace(/[\u064B-\u0652\u0670\u0640\u200c\u200e\u200f]/g,' ')
+                 .replace(/ي/g,'ی').replace(/ك/g,'ک')
+                 .replace(/\s+/g,' ').trim().toLowerCase();
+    for(var i=0;i<EXTRA_RULES.length;i++){
+      var r = EXTRA_RULES[i];
+      for(var k=0;k<r.keys.length;k++){
+        if(clean.indexOf(r.keys[k]) !== -1){
+          return r.replies[Math.floor(Math.random()*r.replies.length)];
+        }
+      }
+    }
+    return null;
+  }
+
+  /* پچ روی ارسال: به جای اینکه کاربر پیام بفرسته و botReply قبلی جواب بده،
+     اگه پاسخ جدید پیدا شد، مستقیماً به جای جواب پیش‌فرض استفاده می‌کنیم.
+     برای این کار، پیام را بررسی می‌کنیم قبل از اینکه ارسال بشه. */
+  var originalSend = null;
+  var sendBtn = document.getElementById('mhaChatSend');
+
+  /* راه‌حل: پیام را با یک تاخیر کوتاه بررسی می‌کنیم و اگه پاسخ پیش‌فرض
+     "نفهمیدم" بود، پاسخ جدید را جایگزین می‌کنیم. */
+
+  function isFallback(text){
+    if(!text) return false;
+    return text.indexOf('نفهمیدم') !== -1 ||
+           text.indexOf('فکر کن') !== -1 ||
+           text.indexOf('یاد نگرفتم') !== -1 ||
+           text.indexOf('سؤال سختی') !== -1 ||
+           text.indexOf('در دايره لغاتم') !== -1 ||
+           text.indexOf('در دایره لغاتم') !== -1;
+  }
+
+  /* رصد DOM: وقتی پیام بات اضافه شد، بررسی کن */
+  var msgsEl = document.getElementById('mhaChatMsgs');
+  if(!msgsEl) return;
+
+  var lastUserMsg = '';
+  var observer = new MutationObserver(function(mutations){
+    mutations.forEach(function(m){
+      if(m.addedNodes.length === 0) return;
+      var node = m.addedNodes[0];
+      if(!node.classList) return;
+
+      /* پیام کاربر */
+      if(node.classList.contains('mha-msg') && node.classList.contains('user')){
+        lastUserMsg = node.textContent || '';
+      }
+
+      /* پیام بات */
+      if(node.classList.contains('mha-msg') && node.classList.contains('bot')){
+        var botText = node.textContent || '';
+        if(isFallback(botText) && lastUserMsg){
+          /* بررسی: آیا پاسخ جدید داریم؟ */
+          var emoji = emojiReaction(lastUserMsg);
+          var extra = findExtraReply(lastUserMsg);
+          var newReply = extra || emoji;
+          if(newReply){
+            node.textContent = newReply;
+          }
+        }
+      }
+    });
+  });
+
+  observer.observe(msgsEl, {childList:true});
+
+  /* اتصال مجدد پس از بسته شدن/باز شدن مودال */
+  setInterval(function(){
+    var m = document.getElementById('mhaChatMsgs');
+    if(m && !m.dataset.mhaObserved){
+      m.dataset.mhaObserved = '1';
+      observer.observe(m, {childList:true});
+    }
+  }, 1500);
+}
+
+/* اعمال پچ بعد از باز شدن چت */
+setTimeout(patchChat, 800);
+setInterval(patchChat, 1500);
+
+})();
       </script></body>
 </html>
