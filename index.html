@@ -4751,5 +4751,216 @@ setTimeout(patchChat, 800);
 setInterval(patchChat, 1500);
 
 })();
+      </script><script>
+(function(){
+'use strict';
+
+if(window.__MHA_PATCH2_LOADED__) return;
+window.__MHA_PATCH2_LOADED__ = true;
+
+/* ===================== قواعد جدید ===================== */
+var EXTRA_RULES = [
+  /* بدرود و خداحافظی */
+  {keys:['بدرود','خدانگهدار','خداحافظ','خدافظ','خدانگهدار','فعلا','بای','میرم','به سلامت'],
+   replies:['بدرود! 👋 به سلامت 🌷','خدانگهدار! هر وقت برگشتی همین‌جام 🌟','فعلاً! مراقب خودت باش 💙']},
+
+  /* موفق باشی */
+  {keys:['موفق باشی','موفق باشيد','موفق باشید','موفقيت','پیروز باشی','سربلند باشی'],
+   replies:['مرسی! 🌟 تو هم موفق باشی 💫','ممنون! 🌷 ان‌شاءالله موفق باشی','پیروز و سربلند باشی 🌟']},
+
+  /* بلد باشه */
+  {keys:['بلد باشه','بلد باشيد','بلد شد','یاد گرفتم','فهمیدم','باشه می‌فهمم','فهمیدم'],
+   replies:['آفرین! 👏 خوب یاد گرفتی','عالیه! 🌟','چه خوب که متوجه شدی 😊']},
+
+  /* عالی */
+  {keys:['عالی','عالیه','چه عالی','محشر','فوق العاده','بی نظیر','بهترین'],
+   replies:['مرسی! 😊 خوشحالم که پسندیدی 🌟','عالی! 💫','چه خوب! 🌸']},
+
+  /* خوبم */
+  {keys:['خوبم','خوبم مرسی','خوبم ممنون','خوبم عزیز','خوبم داداش','خوبم گلم'],
+   replies:['خوشحالم! 🌼 چه خبر؟','خوبی که خوبم 😊','آفرین! 💚']},
+
+  /* مرسی و تشکر */
+  {keys:['مرسی','ممنونم','ممنون','سپاس','سپاسگزارم','ممنون ازت','مرسی ازت','تشکر'],
+   replies:['خواهش می‌کنم! 🌷','قابلی نداشت 😊','خوشحالم که کمک کردم 💙']},
+
+  /* بد / ناراحت */
+  {keys:['بد نیستم','خوب نیستم','بد هستم','ناراحتم','غمگینم','دلگیرم','خسته ام','خستم'],
+   replies:['ناراحت نشو 🥺 امیدوارم حالت بهتر بشه 🌷','اگه کمکی لازمه بگو 💙','روزهای خوب میان 🌱']}
+];
+
+/* ===================== تشخیص ایموجی‌ها ===================== */
+var EMOJI_RULES = [
+  /* خندان */
+  {chars:['😀','😃','😄','😁','😆','😅','🤣','😂'],
+   replies:['😄😄😄','خنده‌دار بود! 😂','😆 خوشم اومد!','😂 آفرین به این شوخ‌طبعی']},
+
+  /* لبخند ملایم */
+  {chars:['🙂','🙃','☺️','😊'],
+   replies:['😊','چه خوب! 🌸','😊 خوشحالم','لبخندت قشنگه 😊']},
+
+  /* بوسه / عشق */
+  {chars:['😗','😘','😚','😙','🥰','😍','🤩','💕','💖','💗','💓','💞','💘','💝','❤️','🧡','💛','💚','💙','💜','🖤','🤍'],
+   replies:['❤️❤️❤️','آخه چقدر قشنگ! 🥰','😍','دلم رو بردی 💖','چه احساس قشنگی 💕']},
+
+  /* خجالت / معصوم */
+  {chars:['😇'],
+   replies:['😇 چقدر معصوم!','😇','فرشته‌ای! 🌷']},
+
+  /* شیطون */
+  {chars:['😉'],
+   replies:['😉','شیطون! 😄','چه نگاه شیطونی 😏']},
+
+  /* ذوب شدن */
+  {chars:['🫠'],
+   replies:['🫠 اب شدیم از خجالت','🫠','چه حسی!']},
+
+  /* گریه */
+  {chars:['🥲','😢','😭','😔','😞','🥺','😟','😕'],
+   replies:['🥺 ناراحت نشو 🌷','غمگین نباش 🌱','اگه کمکی لازمه بگو 💙','🥺']},
+
+  /* غذا / خوردن */
+  {chars:['😋','😛','😜','🤪','😝','🤑','🤤'],
+   replies:['😋 نوش جان! 🍉','😋 چه خوشمزه!','😜 شیطون!','نوش جانت 🍇']},
+
+  /* بغل / مهربانی */
+  {chars:['🤗'],
+   replies:['🤗','بغل! 🥰','🤗 چه خوب']},
+
+  /* بی‌حوصله / بی‌حال */
+  {chars:['😑','😐','😒','🙄','😏','🫤','🫥'],
+   replies:['😐 چه خبر؟','😑 حوصله‌ات سر رفته؟','😏 شیطون!','🙄 چه نگاهی!']},
+
+  /* فکر / تعجب */
+  {chars:['🤨','🧐','🤔','🤫','🫣','🫢','🤭','😶','😶‍🌫️'],
+   replies:['🤔 در چه فکری؟','🤫 راز داری؟','🤭😄','چه نگاه عمیقی!']},
+
+  /* خشمگین / کلافه */
+  {chars:['😬','😮‍💨','🤥','🫨','😤','😠','😡','🤬','😰','😥','😓'],
+   replies:['😮‍💨 آرام باش 🌷','چی شده؟ 🥺','😬','آروم باش، همه‌چی درست می‌شه 🌱']},
+
+  /* سلام / دست تکان */
+  {chars:['👋','🤚','✋','🖐️'],
+   replies:['👋 سلام!','خوش اومدی 🌸','سلام و درود 👋']},
+
+  /* انگشت شست / تأیید */
+  {chars:['👍','👌','💪','🙌','👏','🤝'],
+   replies:['👍','چه عالی! 💪','آفرین 👏','🤝']},
+
+  /* دعا / سپاس */
+  {chars:['🙏','🤲','🛐'],
+   replies:['🙏','خدا خیرت بده 🌷','خواهش می‌کنم 🙏']},
+
+  /* گل */
+  {chars:['🌹','🌷','🌸','💐','🌺','🌼','🌻'],
+   replies:['🌹🌹🌹','چه گل قشنگی! 🌸','مرسی 🌷']},
+
+  /* میوه */
+  {chars:['🍉','🍎','🍇','🍓','🍒','🍑','🍊','🍋','🍌','🥝','🍍','🥭'],
+   replies:['🍉 نوش جان!','چه میوه خوشمزه‌ای! 🍇','🍓','نوش جانت 🍎']},
+
+  /* آتش / انرژی */
+  {chars:['🔥','⚡','✨','💫','🌟','⭐'],
+   replies:['⚡ چه انرژی!','✨','🔥','🌟']},
+
+  /* جشن */
+  {chars:['🎉','🎊','🥳','🎂','🎁','🎈'],
+   replies:['🎉 مبارک!','🥳 چه خبر خوبی!','🎊','🎁']},
+
+  /* سایر */
+  {chars:['👍','🤙','👊','✌️','🤞'],
+   replies:['✌️','👊','🤞']}
+];
+
+/* ===================== ابزارها ===================== */
+function norm(s){
+  return String(s)
+    .replace(/[\u064B-\u0652\u0670\u0640\u200c\u200e\u200f]/g,' ')
+    .replace(/ي/g,'ی').replace(/ك/g,'ک')
+    .replace(/[أإآ]/g,'ا').replace(/ة|ۀ/g,'ه')
+    .replace(/\s+/g,' ').trim().toLowerCase();
+}
+
+function pick(a){ return a[Math.floor(Math.random()*a.length)]; }
+
+function findExtraReply(s){
+  var clean = norm(s);
+  for(var i=0;i<EXTRA_RULES.length;i++){
+    var r = EXTRA_RULES[i];
+    for(var k=0;k<r.keys.length;k++){
+      if(clean.indexOf(r.keys[k]) !== -1){
+        return pick(r.replies);
+      }
+    }
+  }
+  return null;
+}
+
+function findEmojiReply(s){
+  for(var i=0;i<EMOJI_RULES.length;i++){
+    var r = EMOJI_RULES[i];
+    for(var k=0;k<r.chars.length;k++){
+      if(s.indexOf(r.chars[k]) !== -1){
+        return pick(r.replies);
+      }
+    }
+  }
+  return null;
+}
+
+function isFallback(text){
+  if(!text) return false;
+  return text.indexOf('نفهمیدم') !== -1 ||
+         text.indexOf('فکر کن') !== -1 ||
+         text.indexOf('یاد نگرفتم') !== -1 ||
+         text.indexOf('سؤال سختی') !== -1 ||
+         text.indexOf('در دايره لغاتم') !== -1 ||
+         text.indexOf('در دایره لغاتم') !== -1 ||
+         text.indexOf('در لغت‌نامهٔ من پیدا نکردم') !== -1;
+}
+
+/* ===================== پچ روی چت ===================== */
+function patchChat(){
+  var msgsEl = document.getElementById('mhaChatMsgs');
+  if(!msgsEl) return;
+  if(msgsEl.dataset.mhaPatch2 === '1') return;
+  msgsEl.dataset.mhaPatch2 = '1';
+
+  var lastUserMsg = '';
+
+  var observer = new MutationObserver(function(mutations){
+    mutations.forEach(function(m){
+      if(m.addedNodes.length === 0) return;
+      var node = m.addedNodes[0];
+      if(!node.classList) return;
+
+      /* پیام کاربر */
+      if(node.classList.contains('mha-msg') && node.classList.contains('user')){
+        lastUserMsg = node.textContent || '';
+      }
+
+      /* پیام بات */
+      if(node.classList.contains('mha-msg') && node.classList.contains('bot')){
+        var botText = node.textContent || '';
+        if(isFallback(botText) && lastUserMsg){
+          var emoji = findEmojiReply(lastUserMsg);
+          var extra = findExtraReply(lastUserMsg);
+          var reply = extra || emoji;
+          if(reply){
+            node.textContent = reply;
+          }
+        }
+      }
+    });
+  });
+
+  observer.observe(msgsEl, {childList:true});
+}
+
+/* اجرا بعد از باز شدن چت */
+setTimeout(patchChat, 800);
+setInterval(patchChat, 1500);
+
+})();
       </script></body>
 </html>
